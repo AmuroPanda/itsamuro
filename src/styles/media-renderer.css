@@ -1,0 +1,173 @@
+
+/* =================================
+   SHARED MEDIA
+================================= */
+
+.media-item {
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+}
+
+/* =================================
+   IMAGE & GIF
+================================= */
+
+.media-image img {
+  display: block;
+  width: 100%;
+  height: auto;
+  object-fit: contain;
+}
+
+/* =================================
+   LOCAL VIDEO
+================================= */
+
+.media-video video {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 80vh;
+  background: #111;
+}
+
+/* =================================
+   YOUTUBE VIDEO
+================================= */
+
+.media-youtube {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: #111;
+}
+
+.media-youtube iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+/* YOUTUBE SHORTS */
+
+.media-youtube-short {
+  width: 100%;
+  aspect-ratio: 9 / 16;
+  margin-inline: auto;
+}
+
+/* =================================
+   LANDSCAPE VIDEO GALLERY
+================================= */
+
+.youtube-video-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 30px 16px;
+  width: 100%;
+}
+
+.youtube-video-card {
+  min-width: 0;
+}
+
+.youtube-video-card h3 {
+  margin: 12px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+
+/* =================================
+   PORTRAIT VIDEO / SHORTS GRID
+================================= */
+
+.shorts-video-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px 10px;
+  width: 100%;
+}
+
+.shorts-video-card {
+  min-width: 0;
+}
+
+.shorts-video-card .media-youtube-short {
+  width: 100%;
+  aspect-ratio: 9 / 16;
+}
+
+.shorts-video-card h3 {
+  margin: 9px 0 0;
+  font-size: 11px;
+  line-height: 1.45;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+
+/* =================================
+   AUDIO
+================================= */
+
+.media-audio {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 18px;
+  border: 1px solid var(--color-line);
+}
+
+.media-audio-title {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--color-muted);
+}
+
+.media-audio audio {
+  width: 100%;
+}
+
+/* =================================
+   ERROR
+================================= */
+
+.media-error {
+  padding: 15px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: #c44;
+}
+
+/* =================================
+   RESPONSIVE
+================================= */
+
+@media (max-width: 900px) {
+  .youtube-video-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px 12px;
+  }
+}
+
+@media (max-width: 600px) {
+  .youtube-video-grid {
+    grid-template-columns: 1fr;
+    gap: 25px;
+  }
+
+  .shorts-video-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px 5px;
+  }
+
+  .shorts-video-card h3 {
+    font-size: 9px;
+    margin-top: 6px;
+  }
+}

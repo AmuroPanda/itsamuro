@@ -1,0 +1,381 @@
+
+/* =================================
+   PORTFOLIO PAGE
+================================= */
+
+.portfolio-page {
+  width: 100%;
+  padding: 0 var(--page-padding);
+}
+
+/* =================================
+   HERO
+================================= */
+
+.portfolio-hero {
+  min-height: 440px;
+  padding: 30px 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--color-line);
+}
+
+.portfolio-eyebrow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  color: var(--color-muted);
+}
+
+.portfolio-heading {
+  padding: 55px 0 45px 12%;
+}
+
+.portfolio-heading h1 {
+  font-size: clamp(80px, 13vw, 170px);
+  line-height: 0.78;
+  letter-spacing: -0.095em;
+  font-weight: 600;
+}
+
+.portfolio-heading h1 > span {
+  color: var(--color-muted);
+}
+
+.heading-period {
+  color: var(--color-text);
+}
+
+.portfolio-heading > p {
+  max-width: 340px;
+  margin-top: 35px;
+  margin-left: 35%;
+  font-size: 14px;
+  line-height: 1.7;
+  color: var(--color-muted);
+}
+
+/* =================================
+   PORTFOLIO BROWSER
+================================= */
+
+.portfolio-browser {
+  padding-top: 35px;
+}
+
+/* =================================
+   COMPANY NAVIGATION
+================================= */
+
+.company-navigation {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  overflow-x: auto;
+  padding: 0 0 18px;
+  border-bottom: 1px solid var(--color-line);
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-muted) transparent;
+}
+
+.company-tab {
+  flex: 0 0 auto;
+  padding: 13px 20px;
+  border: 1px solid var(--color-line);
+  background: transparent;
+  color: var(--color-muted);
+  font-family: var(--font-main);
+  font-size: 14px;
+  cursor: pointer;
+  transition:
+    background 0.2s ease,
+    color 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.company-tab:hover {
+  color: var(--color-text);
+  border-color: var(--color-text);
+}
+
+.company-tab.active {
+  color: var(--color-text);
+  background: var(--color-green);
+  border-color: var(--color-green);
+}
+
+/* =================================
+   ACTIVE COLLECTION
+================================= */
+
+.active-collection {
+  padding: 55px 0 65px;
+}
+
+.active-collection-heading {
+  margin-bottom: 35px;
+}
+
+.active-collection-heading h2 {
+  font-size: clamp(36px, 6vw, 72px);
+  line-height: 0.95;
+  font-weight: 600;
+  letter-spacing: -0.075em;
+}
+
+/* =================================
+   CATEGORY NAVIGATION
+================================= */
+
+.category-navigation {
+  display: flex;
+  align-items: center;
+  gap: 30px;
+  overflow-x: auto;
+  padding: 0 0 15px;
+  border-bottom: 1px solid var(--color-line);
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-muted) transparent;
+}
+
+.category-tab {
+  position: relative;
+  flex: 0 0 auto;
+  padding: 12px 0;
+  border: none;
+  background: transparent;
+  color: var(--color-muted);
+  font-family: var(--font-main);
+  font-size: 17px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+
+.category-tab:hover {
+  color: var(--color-text);
+}
+
+.category-tab.active {
+  color: var(--color-text);
+}
+
+.category-tab.active::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -16px;
+  width: 100%;
+  height: 3px;
+  background: var(--color-green);
+}
+
+/* =================================
+   SUBCATEGORY
+================================= */
+
+.subcategory-track {
+  display: flex;
+  align-items: stretch;
+  gap: 18px;
+  width: 100%;
+  overflow-x: auto;
+  padding: 30px 0 15px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-muted) transparent;
+}
+
+.subcategory-card {
+  flex: 0 0 280px;
+  min-height: 125px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 15px;
+  padding: 20px;
+  border: 1px solid var(--color-line);
+  background: transparent;
+  color: var(--color-text);
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.subcategory-card h3 {
+  max-width: 220px;
+  font-family: var(--font-main);
+  font-size: 19px;
+  line-height: 1.2;
+  font-weight: 500;
+  letter-spacing: -0.045em;
+}
+
+.subcategory-card > span {
+  flex: 0 0 auto;
+  font-size: 19px;
+  transition: transform 0.2s ease;
+}
+
+.subcategory-card:hover:not(.is-disabled) {
+  background: var(--color-green);
+  border-color: var(--color-green);
+  color: var(--color-text);
+}
+
+.subcategory-card:hover:not(.is-disabled) > span {
+  transform: translate(3px, -3px);
+}
+
+.subcategory-card.is-disabled {
+  color: var(--color-muted);
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* =================================
+   PORTFOLIO END
+================================= */
+
+.portfolio-end {
+  display: flex;
+  justify-content: flex-end;
+  padding: 30px 0 10px;
+  border-top: 1px solid var(--color-line);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+}
+
+.portfolio-end a {
+  color: var(--color-text);
+  transition: color 0.2s ease;
+}
+
+.portfolio-end a:hover {
+  color: var(--color-muted);
+}
+
+/* =================================
+   RESPONSIVE - TABLET
+================================= */
+
+@media (max-width: 768px) {
+  .portfolio-hero {
+    min-height: 400px;
+  }
+
+  .portfolio-heading {
+    padding-left: 5%;
+  }
+
+  .portfolio-heading h1 {
+    font-size: clamp(75px, 15vw, 115px);
+  }
+
+  .portfolio-heading > p {
+    margin-left: 20%;
+  }
+
+  .active-collection {
+    padding-top: 45px;
+  }
+
+  .subcategory-card {
+    flex-basis: 250px;
+  }
+}
+
+/* =================================
+   RESPONSIVE - MOBILE
+================================= */
+
+@media (max-width: 480px) {
+  .portfolio-hero {
+    min-height: 360px;
+  }
+
+  .portfolio-eyebrow {
+    font-size: 8px;
+  }
+
+  .portfolio-heading {
+    padding: 50px 0;
+  }
+
+  .portfolio-heading h1 {
+    font-size: clamp(62px, 16vw, 85px);
+  }
+
+  .portfolio-heading > p {
+    margin-left: 5%;
+    font-size: 12px;
+  }
+
+  .portfolio-browser {
+    padding-top: 25px;
+  }
+
+  .company-tab {
+    padding: 11px 15px;
+    font-size: 12px;
+  }
+
+  .active-collection {
+    padding: 40px 0 50px;
+  }
+
+  .active-collection-heading {
+    margin-bottom: 25px;
+  }
+
+  .active-collection-heading h2 {
+    font-size: 39px;
+  }
+
+  .category-navigation {
+    gap: 22px;
+  }
+
+  .category-tab {
+    font-size: 15px;
+  }
+
+  .subcategory-track {
+    gap: 12px;
+    padding-top: 22px;
+  }
+
+  .subcategory-card {
+    flex-basis: 220px;
+    min-height: 110px;
+    padding: 16px;
+  }
+
+  .subcategory-card h3 {
+    font-size: 17px;
+  }
+
+  .portfolio-end {
+    justify-content: flex-start;
+  }
+}
+
+/* =================================
+   REDUCED MOTION
+================================= */
+
+@media (prefers-reduced-motion: reduce) {
+  .company-tab,
+  .category-tab,
+  .subcategory-card,
+  .subcategory-card > span,
+  .portfolio-end a {
+    transition: none;
+  }
+}

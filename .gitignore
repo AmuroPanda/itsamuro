@@ -1,0 +1,56 @@
+
+# Dependencies
+node_modules
+
+# Build output
+dist
+dist-ssr
+
+# Local environment files
+*.local
+.env
+.env.*
+
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# Temporary audit reports
+github-check.txt
+publication-check.txt
+deployment-audit.txt
+audit.txt
+editor-audit.txt
+gallery-audit.txt
+image-reference-audit.txt
+optimization-audit.txt
+optimization-final.txt
+performance-audit.txt
+performance-results.txt
+source-code.txt
+upload-summary.txt
+!name.startsWith(layout-editor)
+(index
+({
+0)
+CSS.escape(name)).join(.)}`
+{
+folder-structure.txt
+optimization-final.txt
+/!name.startsWith(layout-editor)

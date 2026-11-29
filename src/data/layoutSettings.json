@@ -1,0 +1,197 @@
+{
+  "body > div > main.home-page > section.home-hero:nth-of-type(1) > div.hero-main:nth-of-type(2) > div.hero-content:nth-of-type(2) > h1.hero-title": {
+    "fontSize": "250px",
+    "marginTop": "-87px",
+    "marginLeft": "-111px",
+    "height": "113.781px",
+    "textContent": "Alung Mubarok",
+    "textParts": [
+      "Alung Mubarok",
+      "",
+      " ",
+      ""
+    ]
+  },
+  "body > div > main.portfolio-page > section.portfolio-hero:nth-of-type(1) > div.portfolio-heading:nth-of-type(2) > h1": {
+    "fontSize": "155px",
+    "translateX": "-174",
+    "translateY": "-9",
+    "textContent": "Selected Work",
+    "textParts": [
+      "Selected Work",
+      "",
+      ""
+    ]
+  },
+  "body > div > main.portfolio-page > section.portfolio-hero:nth-of-type(1) > div.portfolio-heading:nth-of-type(2) > p": {
+    "translateX": "-582",
+    "translateY": "21",
+    "hidden": true
+  },
+  "body > div > main.portfolio-page > section.portfolio-hero:nth-of-type(1) > div.portfolio-eyebrow:nth-of-type(1) > span:nth-of-type(1)": {
+    "textContent": "",
+    "textParts": [],
+    "hidden": true
+  },
+  "body > div > main.portfolio-page > section.portfolio-hero:nth-of-type(1) > div.portfolio-heading:nth-of-type(2) > h1 > span": {
+    "translateX": "26",
+    "translateY": "2",
+    "hidden": true
+  },
+  "body > div > header.site-header > nav.main-navigation > a.nav-link:nth-of-type(1)": {
+    "translateX": "1",
+    "translateY": "-2"
+  },
+  "body > div > main.home-page > section.home-hero:nth-of-type(1) > div.hero-main:nth-of-type(2) > div.hero-content:nth-of-type(2) > div.hero-bottom > div.hero-actions > a.button-primary:nth-of-type(1)": {
+    "fontSize": "15px",
+    "marginTop": "-32.79988168945312px",
+    "marginLeft": "-794.3999877929688px"
+  },
+  "body > div > main.home-page > section.home-hero:nth-of-type(1) > div.hero-main:nth-of-type(2) > div.hero-content:nth-of-type(2) > div.hero-bottom > div.hero-actions > a.button-text:nth-of-type(2)": {
+    "fontSize": "15px",
+    "marginTop": "-10.399996103515624px",
+    "marginLeft": "7.199926757812499px"
+  },
+  "body > div > main.home-page > section.home-focus:nth-of-type(3) > div.focus-grid:nth-of-type(2) > article.focus-item:nth-of-type(2) > h3": {
+    "fontSize": "35px"
+  },
+  "body > div > main.home-page > section.home-focus:nth-of-type(3) > div.focus-grid:nth-of-type(2) > article.focus-item:nth-of-type(3) > h3": {
+    "fontSize": "35px"
+  },
+  "body > div > main.home-page > section.home-focus:nth-of-type(3) > div.focus-grid:nth-of-type(2) > article.focus-item:nth-of-type(1) > h3": {
+    "fontSize": "35px"
+  },
+  "body > div > main.home-page > section.home-hero:nth-of-type(1) > div.hero-main:nth-of-type(2) > div.hero-content:nth-of-type(2) > div.hero-bottom > p.hero-description": {
+    "marginTop": "326px",
+    "marginLeft": "-99px"
+  },
+  "body > div > main.home-page > section.home-hero:nth-of-type(1) > div.hero-main:nth-of-type(2)": {
+    "marginTop": "0px",
+    "marginLeft": "-4px",
+    "height": "700px"
+  },
+  "body > div > main.portfolio-page > section.portfolio-browser:nth-of-type(2) > nav.company-navigation > button.company-tab.active:nth-of-type(1)": {
+    "fontSize": "25px"
+  },
+  "body > div > main.portfolio-page > section.portfolio-browser:nth-of-type(2) > nav.company-navigation > button.company-tab:nth-of-type(2)": {
+    "fontSize": "25px"
+  },
+  "body > div > main.portfolio-page > section.portfolio-browser:nth-of-type(2) > nav.company-navigation > button.company-tab:nth-of-type(3)": {
+    "fontSize": "25px"
+  },
+  "body > div > main.portfolio-page > section.portfolio-browser:nth-of-type(2) > nav.company-navigation > button.company-tab:nth-of-type(4)": {
+    "fontSize": "25px"
+  },
+  "body > div > main.home-page > section.home-hero:nth-of-type(1) > div.hero-main:nth-of-type(2) > div.hero-content:nth-of-type(2) > p.hero-kicker": {
+    "hidden": true
+  },
+  "body > div > main.home-page > section.home-hero:nth-of-type(1) > div.hero-topline:nth-of-type(1) > span:nth-of-type(1)": {
+    "hidden": true
+  },
+  "body > div > main.home-page > section.home-hero:nth-of-type(1) > div.hero-topline:nth-of-type(1) > span:nth-of-type(2)": {
+    "hidden": true
+  },
+  "body > div > main.home-page > section.home-hero:nth-of-type(1) > div.hero-main:nth-of-type(2) > div.hero-index:nth-of-type(1) > span.index-number:nth-of-type(1)": {
+    "hidden": true
+  },
+  "body > div > main.home-page > section.home-hero:nth-of-type(1) > div.hero-main:nth-of-type(2) > div.hero-index:nth-of-type(1) > span.index-line:nth-of-type(2)": {
+    "hidden": true
+  },
+  "body > div > main.home-page > section.home-hero:nth-of-type(1) > div.hero-main:nth-of-type(2) > div.hero-index:nth-of-type(1) > span.index-caption:nth-of-type(3)": {
+    "hidden": true
+  },
+  "body > div > main.home-page > section.home-hero:nth-of-type(1)": {
+    "height": "614px"
+  },
+  "body > div > main.home-page > section.home-hero:nth-of-type(1) > div.hero-bottomline:nth-of-type(3) > span:nth-of-type(1)": {
+    "marginTop": "-16px",
+    "marginLeft": "5.9999847412109375px"
+  },
+  "body > div > main.home-page > section.home-hero:nth-of-type(1) > div.hero-bottomline:nth-of-type(3) > span.scroll-indicator:nth-of-type(2)": {
+    "marginTop": "-16.999969482421875px",
+    "marginLeft": "2px"
+  },
+  "body > div > main.home-page > section.home-hero:nth-of-type(1) > div.hero-bottomline:nth-of-type(3)": {
+    "height": "85px"
+  },
+  "body > div > main.home-page > section.home-hero:nth-of-type(1) > div.hero-bottomline:nth-of-type(3) > span:nth-of-type(3)": {
+    "marginTop": "-9.7166748046875px",
+    "marginLeft": "-1.7666015625px"
+  },
+  "body > div > header.site-header > span.header-index": {
+    "textContent": "PORTFOLIO",
+    "textParts": [
+      "PORTFOLIO"
+    ]
+  },
+  "body > div > main.portfolio-page > section.portfolio-hero:nth-of-type(1) > div.portfolio-eyebrow:nth-of-type(1) > span:nth-of-type(2)": {
+    "hidden": true
+  },
+  "body > div > main.page.about-page > section.about-intro:nth-of-type(1) > span.section-label": {
+    "hidden": true
+  },
+  "body > div > main.page.about-page > section.about-intro:nth-of-type(1) > h1": {
+    "fontSize": "250px"
+  },
+  "body > div > main.page.about-page > section.about-intro:nth-of-type(1) > p.about-description": {
+    "marginTop": "-164.19998168945312px",
+    "marginLeft": "825.9999389648438px",
+    "width": "500px"
+  },
+  "body > div > main.page.about-page > section.about-section.about-experience:nth-of-type(3) > div.about-experience-list:nth-of-type(2) > article.about-experience-item:nth-of-type(2) > div.about-experience-main > span.about-role": {
+    "textContent": "Graphic Designer Intern",
+    "textParts": [
+      "Graphic Designer Intern"
+    ]
+  },
+  "body > div > main.page.about-page > section.about-section.about-experience:nth-of-type(3) > div.about-experience-list:nth-of-type(2) > article.about-experience-item:nth-of-type(3) > div.about-experience-main > span.about-role": {
+    "textContent": "Graphic Designer Intern",
+    "textParts": [
+      "Graphic Designer Intern"
+    ]
+  },
+  "body > div > main.page.about-page > section.about-section.about-experience:nth-of-type(3) > div.about-experience-list:nth-of-type(2) > article.about-experience-item:nth-of-type(3) > div.about-experience-main > p": {
+    "textContent": "Supported the visual and event execution of several projects, including PLN Electric Run 2023, Kompas 100 CEO Forum 2023, Run Hub 2023, and Indonesia Mining Summit.",
+    "textParts": [
+      "Supported the visual and event execution of several projects, including PLN Electric Run 2023, Kompas 100 CEO Forum 2023, Run Hub 2023, and Indonesia Mining Summit."
+    ]
+  },
+  "body > div > main.page.about-page > section.about-section.about-experience:nth-of-type(3) > div.about-experience-list:nth-of-type(2) > article.about-experience-item:nth-of-type(3) > div.about-experience-main > h3": {
+    "fontSize": "30px"
+  },
+  "body > div > main.page.about-page > section.about-section.about-experience:nth-of-type(3) > div.about-experience-list:nth-of-type(2) > article.about-experience-item:nth-of-type(4) > div.about-experience-main > h3": {
+    "fontSize": "30px"
+  },
+  "body > div > main.page.about-page > section.about-section.about-experience:nth-of-type(3) > div.about-experience-list:nth-of-type(2) > article.about-experience-item:nth-of-type(1) > div.about-experience-main > h3": {
+    "fontSize": "30px"
+  },
+  "body > div > main.page.about-page > section.about-section.about-experience:nth-of-type(3) > div.about-experience-list:nth-of-type(2) > article.about-experience-item:nth-of-type(2) > div.about-experience-main > h3": {
+    "fontSize": "30px"
+  },
+  "body > div > main.page.about-page > section.about-section.about-experience:nth-of-type(3) > div.about-experience-list:nth-of-type(2) > article.about-experience-item:nth-of-type(1) > div.about-experience-main > p": {
+    "textContent": "Worked on key visuals, social media content, marketplace assets, and marketing materials.",
+    "textParts": [
+      "Worked on key visuals, social media content, marketplace assets, and marketing materials."
+    ]
+  },
+  "body > div > main.home-page > section.home-intro:nth-of-type(2) > div.intro-label:nth-of-type(1) > span:nth-of-type(2)": {
+    "hidden": true
+  },
+  "body > div > main.home-page > section.home-intro:nth-of-type(2) > div.intro-label:nth-of-type(1) > span.green-dot:nth-of-type(1)": {
+    "hidden": true
+  },
+  "body > div > main.home-page > section.home-intro:nth-of-type(2) > div.intro-content:nth-of-type(2) > h2": {
+    "fontSize": "100px",
+    "marginTop": "-22.9666748046875px",
+    "marginLeft": "-513.2166748046875px"
+  },
+  "body > div > main.gallery-page > section.gallery-hero:nth-of-type(1) > p": {
+    "hidden": true
+  },
+  "body > div > main.gallery-page > section.gallery-hero:nth-of-type(1) > div.gallery-meta > span:nth-of-type(2)": {
+    "hidden": true
+  },
+  "body > div > main.gallery-page > section.gallery-hero:nth-of-type(1) > div.gallery-meta > span:nth-of-type(1)": {
+    "hidden": true
+  }
+}
