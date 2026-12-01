@@ -1,0 +1,164 @@
+
+/* =================================
+   JUSTIFIED COLLAGE
+================================= */
+
+.project-card-collage {
+  width: 100%;
+  min-width: 0;
+}
+
+.justified-collage {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+}
+
+.justified-collage-row {
+  display: flex;
+  align-items: stretch;
+  width: 100%;
+  min-width: 0;
+}
+
+.justified-collage-row-full {
+  width: 100%;
+}
+
+.justified-collage-row-last {
+  justify-content: flex-start;
+  width: 100%;
+}
+
+.justified-collage-item {
+  position: relative;
+  display: block;
+  flex-shrink: 0;
+  min-width: 0;
+  height: 100%;
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: zoom-in;
+}
+
+/* MediaRenderer wrapper */
+
+.justified-collage-item .media-item,
+.justified-collage-item .media-image {
+  display: block !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  max-width: none !important;
+  max-height: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+}
+
+/* Gambar wajib mempertahankan rasio aslinya */
+
+.justified-collage-item .media-image img {
+  display: block !important;
+  width: 100% !important;
+  height: 100% !important;
+  max-width: none !important;
+  max-height: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  object-fit: contain !important;
+  object-position: center !important;
+  transition: transform 0.35s ease;
+}
+
+.justified-collage-item:hover .media-image img {
+  transform: scale(1.015);
+}
+
+.justified-collage-zoom {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  background: rgba(0, 0, 0, 0.7);
+  color: #fff;
+  font-size: 16px;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+  pointer-events: none;
+}
+
+.justified-collage-item:hover .justified-collage-zoom,
+.justified-collage-item:focus-visible .justified-collage-zoom {
+  opacity: 1;
+}
+
+.justified-collage-item:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+/* Lightbox tetap menampilkan gambar utuh */
+
+.image-lightbox-media .media-item,
+.image-lightbox-media .media-image {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+}
+
+.image-lightbox-media .media-image img {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain !important;
+  object-position: center;
+}
+
+/* TABLET */
+
+@media (max-width: 900px) {
+  .justified-collage {
+    gap: 6px;
+  }
+
+  .justified-collage-zoom {
+    right: 7px;
+    bottom: 7px;
+    width: 27px;
+    height: 27px;
+  }
+}
+
+/* MOBILE */
+
+@media (max-width: 560px) {
+  .justified-collage {
+    gap: 5px;
+  }
+
+  .justified-collage-zoom {
+    right: 5px;
+    bottom: 5px;
+    width: 23px;
+    height: 23px;
+    font-size: 12px;
+  }
+}

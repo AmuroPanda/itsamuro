@@ -119,6 +119,7 @@
     "marginLeft": "-1.7666015625px"
   },
   "body > div > header.site-header > span.header-index": {
+    "fontSize": "15px",
     "textContent": "PORTFOLIO",
     "textParts": [
       "PORTFOLIO"
@@ -182,8 +183,8 @@
   },
   "body > div > main.home-page > section.home-intro:nth-of-type(2) > div.intro-content:nth-of-type(2) > h2": {
     "fontSize": "100px",
-    "marginTop": "-22.9666748046875px",
-    "marginLeft": "-513.2166748046875px"
+    "marginTop": "-25.766669482421875px",
+    "marginLeft": "-497.05006103515626px"
   },
   "body > div > main.gallery-page > section.gallery-hero:nth-of-type(1) > p": {
     "hidden": true
@@ -192,6 +193,182 @@
     "hidden": true
   },
   "body > div > main.gallery-page > section.gallery-hero:nth-of-type(1) > div.gallery-meta > span:nth-of-type(1)": {
+    "hidden": true
+  },
+  "body > div > header.site-header > nav.main-navigation > a.nav-link.active:nth-of-type(1)": {
+    "fontSize": "15px"
+  },
+  "body > div > header.site-header > nav.main-navigation > a.nav-link:nth-of-type(2)": {
+    "fontSize": "15px"
+  },
+  "body > div > header.site-header > nav.main-navigation > a.nav-link:nth-of-type(3)": {
+    "fontSize": "15px"
+  },
+  "body > div > header.site-header > nav.main-navigation > a.nav-link:nth-of-type(4)": {
+    "fontSize": "15px"
+  },
+  "body > div > main.gallery-page > section.project-grid:nth-of-type(2) > article.project-card.project-card-image-grid > div.project-card-heading:nth-of-type(1) > h2": {
+    "hidden": true
+  },
+  "body > div > main.gallery-page > section.project-grid:nth-of-type(2) > article.project-card.project-card-single-feed > div.project-card-heading:nth-of-type(1) > h2": {
+    "hidden": true
+  },
+  "body > div > main.gallery-page > section.project-grid.project-grid-campaigns:nth-of-type(2) > article.project-card.project-card-carousel:nth-of-type(1) > div.campaign-grid > button.campaign-card > div.campaign-card-info:nth-of-type(2) > h2": {
+    "textContent": "Aktivasi ADP",
+    "textParts": [
+      "Aktivasi ADP"
+    ]
+  },
+  "body > div > main.gallery-page > section.project-grid.project-grid-campaigns:nth-of-type(2) > article.project-card.project-card-carousel:nth-of-type(1) > div.campaign-grid > button.campaign-card > div.campaign-card-info:nth-of-type(2) > span": {
+    "hidden": true
+  },
+  "body > div > main.gallery-page > section.project-grid.project-grid-campaigns:nth-of-type(2) > article.project-card.project-card-carousel:nth-of-type(5) > div.campaign-grid > button.campaign-card > div.campaign-card-info:nth-of-type(2) > span": {
+    "hidden": true
+  },
+  "body > div > main.gallery-page > section.project-grid.project-grid-campaigns:nth-of-type(2) > article.project-card.project-card-carousel:nth-of-type(2) > div.campaign-grid > button.campaign-card > div.campaign-card-info:nth-of-type(2) > span": {
+    "hidden": true
+  },
+  "body > div > main.gallery-page > section.project-grid.project-grid-campaigns:nth-of-type(2) > article.project-card.project-card-carousel:nth-of-type(4) > div.campaign-grid > button.campaign-card > div.campaign-card-info:nth-of-type(2) > span": {
+    "hidden": true
+  },
+  "body > div > main.gallery-page > section.project-grid.project-grid-campaigns:nth-of-type(2) > article.project-card.project-card-carousel:nth-of-type(6) > div.campaign-grid > button.campaign-card > div.campaign-card-info:nth-of-type(2) > span": {
+    "hidden": true
+  },
+  "body > div > main.gallery-page > section.project-grid.project-grid-campaigns:nth-of-type(2) > article.project-card.project-card-carousel:nth-of-type(3) > div.campaign-grid > button.campaign-card > div.campaign-card-info:nth-of-type(2) > span": {
+    "hidden": true
+  },
+  "body > div > main.gallery-page > section.project-grid.project-grid-campaigns:nth-of-type(2) > article.project-card.project-card-carousel:nth-of-type(2) > div.campaign-grid > button.campaign-card > div.campaign-card-info:nth-of-type(2) > h2": {
+    "textContent": "PC AIO Paling Aesthetic",
+    "textParts": [
+      "PC AIO Paling Aesthetic"
+    ],
+    "hidden": true
+  },
+  "body > div > main.gallery-page > section.project-grid.project-grid-campaigns:nth-of-type(2) > article.project-card.project-card-carousel:nth-of-type(3) > div.campaign-grid > button.campaign-card > div.campaign-card-info:nth-of-type(2) > h2": {
+    "textContent": "Saatnya Recharge",
+    "textParts": [
+      "Saatnya Recharge"
+    ],
+    "hidden": true
+  },
+  "body > div > main.gallery-page > section.project-grid.project-grid-campaigns:nth-of-type(2) > article.project-card.project-card-carousel:nth-of-type(6) > div.campaign-grid > button.campaign-card > div.campaign-card-info:nth-of-type(2) > h2": {
+    "textContent": "Axioo x Telkom",
+    "textParts": [
+      "Axioo x Telkom"
+    ],
+    "hidden": true
+  },
+  "body > div > main.gallery-page > section.project-grid.project-grid-campaigns:nth-of-type(2) > article.project-card.project-card-carousel:nth-of-type(5) > div.campaign-grid > button.campaign-card > div.campaign-card-info:nth-of-type(2) > h2": {
+    "textContent": "Axioo x JKT 48 Reunion",
+    "textParts": [
+      "Axioo x JKT 48 Reunion"
+    ],
+    "hidden": true
+  },
+  "body > div > main.gallery-page > section.project-grid.project-grid-campaigns:nth-of-type(2) > article.project-card.project-card-carousel:nth-of-type(4) > div.campaign-grid > button.campaign-card > div.campaign-card-info:nth-of-type(2) > h2": {
+    "textContent": "Si Anak...",
+    "textParts": [
+      "Si Anak..."
+    ],
+    "hidden": true
+  },
+  "body > div > main.gallery-page > section.project-grid:nth-of-type(2) > article.project-card.project-card-product-scroll > div.project-card-heading:nth-of-type(1) > h2": {
+    "hidden": true
+  },
+  "body > div > main.gallery-page > section.project-grid:nth-of-type(2) > article.project-card.project-card-youtube-gallery:nth-of-type(1) > div.youtube-video-grid:nth-of-type(2) > article.youtube-video-card:nth-of-type(1) > h3": {
+    "hidden": true
+  },
+  "body > div > main.gallery-page > section.project-grid:nth-of-type(2) > article.project-card.project-card-youtube-gallery:nth-of-type(1) > div.youtube-video-grid:nth-of-type(2) > article.youtube-video-card:nth-of-type(2) > h3": {
+    "hidden": true
+  },
+  "body > div > main.gallery-page > section.project-grid:nth-of-type(2) > article.project-card.project-card-youtube-gallery:nth-of-type(1) > div.youtube-video-grid:nth-of-type(2) > article.youtube-video-card:nth-of-type(3) > h3": {
+    "hidden": true
+  },
+  "body > div > main.gallery-page > section.project-grid:nth-of-type(2) > article.project-card.project-card-youtube-gallery:nth-of-type(1) > div.youtube-video-grid:nth-of-type(2) > article.youtube-video-card:nth-of-type(6) > h3": {
+    "hidden": true
+  },
+  "body > div > main.gallery-page > section.project-grid:nth-of-type(2) > article.project-card.project-card-youtube-gallery:nth-of-type(1) > div.youtube-video-grid:nth-of-type(2) > article.youtube-video-card:nth-of-type(5) > h3": {
+    "hidden": true
+  },
+  "body > div > main.gallery-page > section.project-grid:nth-of-type(2) > article.project-card.project-card-youtube-gallery:nth-of-type(1) > div.youtube-video-grid:nth-of-type(2) > article.youtube-video-card:nth-of-type(4) > h3": {
+    "hidden": true
+  },
+  "body > div > main.gallery-page > section.project-grid:nth-of-type(2) > article.project-card.project-card-shorts-grid:nth-of-type(2) > div.shorts-video-grid:nth-of-type(2) > article.shorts-video-card:nth-of-type(3) > h3": {
+    "hidden": true
+  },
+  "body > div > main.gallery-page > section.project-grid:nth-of-type(2) > article.project-card.project-card-shorts-grid:nth-of-type(2) > div.shorts-video-grid:nth-of-type(2) > article.shorts-video-card:nth-of-type(2) > h3": {
+    "hidden": true
+  },
+  "body > div > main.gallery-page > section.project-grid:nth-of-type(2) > article.project-card.project-card-shorts-grid:nth-of-type(2) > div.shorts-video-grid:nth-of-type(2) > article.shorts-video-card:nth-of-type(1) > h3": {
+    "hidden": true
+  },
+  "body > div > main.gallery-page > section.project-grid:nth-of-type(2) > article.project-card.project-card-shorts-grid:nth-of-type(2) > div.shorts-video-grid:nth-of-type(2) > article.shorts-video-card:nth-of-type(6) > h3": {
+    "hidden": true
+  },
+  "body > div > main.gallery-page > section.project-grid:nth-of-type(2) > article.project-card.project-card-shorts-grid:nth-of-type(2) > div.shorts-video-grid:nth-of-type(2) > article.shorts-video-card:nth-of-type(5) > h3": {
+    "hidden": true
+  },
+  "body > div > main.gallery-page > section.project-grid:nth-of-type(2) > article.project-card.project-card-shorts-grid:nth-of-type(2) > div.shorts-video-grid:nth-of-type(2) > article.shorts-video-card:nth-of-type(4) > h3": {
+    "hidden": true
+  },
+  "body > div > main.gallery-page > section.project-grid:nth-of-type(2) > article.project-card.project-card-shorts-grid:nth-of-type(2) > div.shorts-video-grid:nth-of-type(2) > article.shorts-video-card:nth-of-type(9) > h3": {
+    "hidden": true
+  },
+  "body > div > main.gallery-page > section.project-grid:nth-of-type(2) > article.project-card.project-card-shorts-grid:nth-of-type(2) > div.shorts-video-grid:nth-of-type(2) > article.shorts-video-card:nth-of-type(8) > h3": {
+    "hidden": true
+  },
+  "body > div > main.gallery-page > section.project-grid:nth-of-type(2) > article.project-card.project-card-shorts-grid:nth-of-type(2) > div.shorts-video-grid:nth-of-type(2) > article.shorts-video-card:nth-of-type(7) > h3": {
+    "hidden": true
+  },
+  "body > div > main.gallery-page > section.project-grid:nth-of-type(2) > article.project-card.project-card-shorts-grid:nth-of-type(2) > div.shorts-video-grid:nth-of-type(2) > article.shorts-video-card:nth-of-type(12) > h3": {
+    "hidden": true
+  },
+  "body > div > main.gallery-page > section.project-grid:nth-of-type(2) > article.project-card.project-card-shorts-grid:nth-of-type(2) > div.shorts-video-grid:nth-of-type(2) > article.shorts-video-card:nth-of-type(11) > h3": {
+    "hidden": true
+  },
+  "body > div > main.gallery-page > section.project-grid:nth-of-type(2) > article.project-card.project-card-shorts-grid:nth-of-type(2) > div.shorts-video-grid:nth-of-type(2) > article.shorts-video-card:nth-of-type(10) > h3": {
+    "hidden": true
+  },
+  "body > div > main.gallery-page > section.project-grid.project-grid-campaigns:nth-of-type(2) > article.project-card.project-card-carousel > div.campaign-grid > button.campaign-card > div.campaign-card-info:nth-of-type(2) > h2": {
+    "hidden": true
+  },
+  "body > div > main.gallery-page > section.project-grid:nth-of-type(2) > article.project-card.project-card-default > div.project-card-heading:nth-of-type(1) > h2": {
+    "hidden": true
+  },
+  "body > div > main.gallery-page > section.project-grid:nth-of-type(2) > article.project-card.project-card-shorts-grid > div.shorts-video-grid:nth-of-type(2) > article.shorts-video-card:nth-of-type(6) > h3": {
+    "hidden": true
+  },
+  "body > div > main.gallery-page > section.project-grid:nth-of-type(2) > article.project-card.project-card-shorts-grid > div.shorts-video-grid:nth-of-type(2) > article.shorts-video-card:nth-of-type(5) > h3": {
+    "hidden": true
+  },
+  "body > div > main.gallery-page > section.project-grid:nth-of-type(2) > article.project-card.project-card-shorts-grid > div.shorts-video-grid:nth-of-type(2) > article.shorts-video-card:nth-of-type(4) > h3": {
+    "hidden": true
+  },
+  "body > div > main.gallery-page > section.project-grid:nth-of-type(2) > article.project-card.project-card-shorts-grid > div.shorts-video-grid:nth-of-type(2) > article.shorts-video-card:nth-of-type(3) > h3": {
+    "hidden": true
+  },
+  "body > div > main.gallery-page > section.project-grid:nth-of-type(2) > article.project-card.project-card-shorts-grid > div.shorts-video-grid:nth-of-type(2) > article.shorts-video-card:nth-of-type(2) > h3": {
+    "hidden": true
+  },
+  "body > div > main.gallery-page > section.project-grid:nth-of-type(2) > article.project-card.project-card-shorts-grid > div.shorts-video-grid:nth-of-type(2) > article.shorts-video-card:nth-of-type(1) > h3": {
+    "hidden": true
+  },
+  "body > div > main.page.contact-page > section.contact-content > div.contact-heading:nth-of-type(1) > span.section-label:nth-of-type(1)": {
+    "hidden": true
+  },
+  "body > div > main.page.contact-page > section.contact-content > div.contact-heading:nth-of-type(1) > span.contact-index:nth-of-type(2)": {
+    "hidden": true
+  },
+  "body > div > main.page.about-page > section.about-intro:nth-of-type(1) > h1 > span": {
+    "hidden": true
+  },
+  "body > div > main.page.contact-page > section.contact-content > h1 > span": {
+    "hidden": true
+  },
+  "body > div > main.gallery-page > section.project-grid.project-grid-campaigns:nth-of-type(2) > article.project-card.project-card-carousel:nth-of-type(7) > div.campaign-grid > button.campaign-card > div.campaign-card-info:nth-of-type(2) > h2": {
+    "hidden": true
+  },
+  "body > div > main.gallery-page > section.project-grid.project-grid-campaigns:nth-of-type(2) > article.project-card.project-card-carousel:nth-of-type(7) > div.campaign-grid > button.campaign-card > div.campaign-card-info:nth-of-type(2) > span": {
     "hidden": true
   }
 }

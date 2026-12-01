@@ -4,14 +4,142 @@ import { Link, Navigate, useParams } from "react-router-dom";
 
 import generatedMedia from "../data/generatedMedia";
 import portfolio from "../data/portfolio";
+import mediaManagerData from "../data/mediaManager.json";
 import MediaRenderer from "../components/MediaRenderer";
+import JustifiedCollage from "../components/JustifiedCollage";
 
 import "../styles/gallery.css";
+import "../styles/collage.css";
 
-function getProjectMode(assetPath) {
-  const parts = assetPath.split("/").map((part) => part.toLowerCase());
+// Ikon SVG agar tidak mengalami masalah encoding karakter.
+function ArrowLeftIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width="15"
+      height="15"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M19 12H5" />
+      <path d="m12 19-7-7 7-7" />
+    </svg>
+  );
+}
 
-  if (parts.includes("key visual") || parts.includes("personal artwork")) {
+function ExpandIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width="15"
+      height="15"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M8 3H3v5" />
+      <path d="M3 3l7 7" />
+      <path d="M16 3h5v5" />
+      <path d="m21 3-7 7" />
+      <path d="M3 16v5h5" />
+      <path d="m3 21 7-7" />
+      <path d="M21 16v5h-5" />
+      <path d="m21 21-7-7" />
+    </svg>
+  );
+}
+
+function CloseIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width="20"
+      height="20"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      aria-hidden="true"
+    >
+      <path d="m6 6 12 12" />
+      <path d="M18 6 6 18" />
+    </svg>
+  );
+}
+
+function ChevronLeftIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width="17"
+      height="17"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="m15 18-6-6 6-6" />
+    </svg>
+  );
+}
+
+function ChevronRightIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width="17"
+      height="17"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="m9 18 6-6-6-6" />
+    </svg>
+  );
+}
+
+// Deteksi jenis layout berdasarkan folder proyek.
+function getProjectMode(assetPath = "") {
+  const parts = assetPath
+    .split("/")
+    .map((part) => part.toLowerCase());
+
+  const isAxiooSalesCampaign =
+    parts.includes("axioo indonesia") &&
+    parts.includes("sales campaign");
+
+  const isKompasEvents =
+    parts.includes("kompas.id") &&
+    parts.includes("events");
+
+  const isStopNgoSalesCampaign =
+    parts.includes("stop n go") &&
+    parts.includes("sales campaign");
+
+  if (
+    isAxiooSalesCampaign ||
+    isKompasEvents ||
+    isStopNgoSalesCampaign
+  ) {
+    return "collage";
+  }
+
+  if (
+    parts.includes("key visual") ||
+    parts.includes("personal artwork")
+  ) {
     return "image-grid";
   }
 
@@ -24,9 +152,12 @@ function getProjectMode(assetPath) {
 
   if (
     parts.some((part) =>
-      ["thumbnail", "thumbnails", "video thumbnail", "video thumbnails"].includes(
-        part
-      )
+      [
+        "thumbnail",
+        "thumbnails",
+        "video thumbnail",
+        "video thumbnails",
+      ].includes(part)
     )
   ) {
     return "thumbnails";
@@ -47,6 +178,7 @@ function hasMedia(assetSet) {
   );
 }
 
+// Membaca media otomatis dari folder proyek.
 function createProjects(assetPath, subcategory) {
   if (!assetPath) return [];
 
@@ -77,6 +209,36 @@ function createProjects(assetPath, subcategory) {
   }));
 }
 
+// Menyesuaikan tipe video berdasarkan grup dan URL.
+function normalizeProjectMedia(project) {
+  const isShortsGroup = project.mode === "shorts-grid";
+
+  return {
+    ...project,
+    media: (project.media || []).map((media) => {
+      const isShortsUrl = /youtube\.com\/shorts\//i.test(
+        media.src || ""
+      );
+
+      if (
+        media.type === "youtube" ||
+        media.type === "youtube-shorts"
+      ) {
+        return {
+          ...media,
+          type:
+            isShortsGroup || isShortsUrl
+              ? "youtube-shorts"
+              : "youtube",
+        };
+      }
+
+      return media;
+    }),
+  };
+}
+
+// Menggabungkan cover dan gallery tanpa duplikasi.
 function createMediaItems(project, includeCover = true) {
   const items = [];
 
@@ -88,7 +250,7 @@ function createMediaItems(project, includeCover = true) {
     });
   }
 
-  project.media.forEach((media) => {
+  (project.media || []).forEach((media) => {
     if (!items.some((item) => item.src === media.src)) {
       items.push(media);
     }
@@ -118,7 +280,9 @@ function ProjectGallery() {
 
   const modalTrackRef = useRef(null);
 
-  const company = portfolio.find((item) => item.slug === companySlug);
+  const company = portfolio.find(
+    (item) => item.slug === companySlug
+  );
 
   const category = company?.categories.find(
     (item) => item.id === categoryId
@@ -132,15 +296,39 @@ function ProjectGallery() {
     ? createProjects(subcategory.assetPath, subcategory)
     : [];
 
-  const manualProjects = subcategory
-    ? (subcategory.projects || []).map((project) => ({
-        ...project,
-        media: project.media || [],
-        mode: project.mode || "default",
-      }))
+  // Gunakan konfigurasi YouTube dari Media Manager jika tersedia.
+  const savedYoutubeProjects = subcategory?.assetPath
+    ? mediaManagerData[subcategory.assetPath]?.youtubeProjects
+    : null;
+
+  const originalManualProjects = subcategory
+    ? subcategory.projects || []
     : [];
 
-  const projects = [...automaticProjects, ...manualProjects];
+  const manualProjectsSource = savedYoutubeProjects
+    ? [
+        ...originalManualProjects.filter(
+          (project) =>
+            project.mode !== "youtube-gallery" &&
+            project.mode !== "shorts-grid"
+        ),
+        ...savedYoutubeProjects,
+      ]
+    : originalManualProjects;
+
+  // Normalisasi media sebelum diteruskan ke MediaRenderer.
+  const manualProjects = manualProjectsSource.map((project) =>
+    normalizeProjectMedia({
+      ...project,
+      media: project.media || [],
+      mode: project.mode || "default",
+    })
+  );
+
+  const projects = [
+    ...automaticProjects,
+    ...manualProjects,
+  ];
 
   const isCarouselCategory = subcategory
     ? getProjectMode(subcategory.assetPath) === "carousel"
@@ -150,6 +338,7 @@ function ProjectGallery() {
     ? createMediaItems(selectedCampaign)
     : [];
 
+  // Reset posisi slide ketika campaign berubah.
   useEffect(() => {
     if (!selectedCampaign) return;
 
@@ -163,6 +352,7 @@ function ProjectGallery() {
     }
   }, [selectedCampaign]);
 
+  // Mengunci scroll halaman ketika modal campaign terbuka.
   useEffect(() => {
     if (!selectedCampaign) return;
 
@@ -174,6 +364,7 @@ function ProjectGallery() {
     };
   }, [selectedCampaign]);
 
+  // Keyboard navigation untuk campaign modal.
   useEffect(() => {
     if (!selectedCampaign) return;
 
@@ -207,6 +398,7 @@ function ProjectGallery() {
     };
   }, [selectedCampaign]);
 
+  // Keyboard dan scroll lock untuk image lightbox.
   useEffect(() => {
     if (!selectedImage) return;
 
@@ -236,10 +428,15 @@ function ProjectGallery() {
 
     if (!slideWidth) return;
 
-    const currentIndex = Math.round(track.scrollLeft / slideWidth);
+    const currentIndex = Math.round(
+      track.scrollLeft / slideWidth
+    );
 
     setActiveSlide(
-      Math.min(Math.max(currentIndex, 0), modalMedia.length - 1)
+      Math.min(
+        Math.max(currentIndex, 0),
+        modalMedia.length - 1
+      )
     );
   }
 
@@ -257,7 +454,9 @@ function ProjectGallery() {
   function goToNextSlide() {
     const track = modalTrackRef.current;
 
-    if (!track || activeSlide >= modalMedia.length - 1) return;
+    if (!track || activeSlide >= modalMedia.length - 1) {
+      return;
+    }
 
     track.scrollBy({
       left: track.clientWidth,
@@ -279,7 +478,9 @@ function ProjectGallery() {
         <div className="gallery-not-found">
           <span>404 / PROJECT NOT FOUND</span>
           <h1>Page not found.</h1>
-          <Link to="/portfolio">← BACK TO PORTFOLIO</Link>
+          <Link to="/portfolio">
+            <ArrowLeftIcon /> BACK TO PORTFOLIO
+          </Link>
         </div>
       </main>
     );
@@ -289,16 +490,19 @@ function ProjectGallery() {
     return <Navigate to="/portfolio" replace />;
   }
 
+  // Hitung media berdasarkan item unik yang benar-benar ditampilkan.
   const totalMedia = projects.reduce(
     (total, project) =>
-      total + project.media.length + (project.cover ? 1 : 0),
+      total + createMediaItems(project).length,
     0
   );
 
   return (
     <main className="gallery-page">
       <div className="gallery-back">
-        <Link to="/portfolio">← BACK TO WORK</Link>
+        <Link to="/portfolio">
+          <ArrowLeftIcon /> BACK TO WORK
+        </Link>
       </div>
 
       <div className="gallery-breadcrumb">
@@ -337,12 +541,16 @@ function ProjectGallery() {
         }`}
       >
         {projects.map((project) => {
+          const isCollage = project.mode === "collage";
           const isImageGrid = project.mode === "image-grid";
-          const isProductScroll = project.mode === "product-scroll";
-          const isThumbnailScroll = project.mode === "thumbnails";
+          const isProductScroll =
+            project.mode === "product-scroll";
+          const isThumbnailScroll =
+            project.mode === "thumbnails";
           const isSingleFeed = project.mode === "single-feed";
           const isCarousel = project.mode === "carousel";
-          const isYoutubeGallery = project.mode === "youtube-gallery";
+          const isYoutubeGallery =
+            project.mode === "youtube-gallery";
           const isShortsGrid = project.mode === "shorts-grid";
 
           return (
@@ -350,7 +558,11 @@ function ProjectGallery() {
               className={`project-card project-card-${project.mode}`}
               key={project.id}
             >
-              {!(isCarousel || isYoutubeGallery || isShortsGrid) && (
+              {!(
+                isCarousel ||
+                isYoutubeGallery ||
+                isShortsGrid
+              ) && (
                 <div className="project-card-heading">
                   <h2>{project.title}</h2>
 
@@ -374,7 +586,9 @@ function ProjectGallery() {
                         key={`${project.id}-video-${index}`}
                       >
                         <MediaRenderer media={media} />
-                        <h3>{media.title || `Video ${index + 1}`}</h3>
+                        <h3>
+                          {media.title || `Video ${index + 1}`}
+                        </h3>
                       </article>
                     ))}
                   </div>
@@ -394,12 +608,31 @@ function ProjectGallery() {
                         className="shorts-video-card"
                         key={`${project.id}-short-${index}`}
                       >
-                        <MediaRenderer media={media} />
-                        <h3>{media.title || `Video ${index + 1}`}</h3>
+                        <MediaRenderer
+                          media={{
+                            ...media,
+                            type:
+                              media.type === "youtube" ||
+                              media.type === "youtube-shorts"
+                                ? "youtube-shorts"
+                                : media.type,
+                          }}
+                        />
+
+                        <h3>
+                          {media.title || `Video ${index + 1}`}
+                        </h3>
                       </article>
                     ))}
                   </div>
                 </>
+              )}
+
+              {isCollage && (
+                <JustifiedCollage
+                  items={createMediaItems(project)}
+                  onImageClick={setSelectedImage}
+                />
               )}
 
               {isImageGrid && (
@@ -410,11 +643,17 @@ function ProjectGallery() {
                       className="image-grid-item"
                       key={`${project.id}-image-${index}`}
                       onClick={() => setSelectedImage(media)}
-                      aria-label={`View ${media.alt || `image ${index + 1}`} in full size`}
+                      aria-label={`View ${
+                        media.alt || `image ${index + 1}`
+                      } in full size`}
                     >
                       <MediaRenderer media={media} />
-                      <span className="image-grid-zoom" aria-hidden="true">
-                        ↗
+
+                      <span
+                        className="image-grid-zoom"
+                        aria-hidden="true"
+                      >
+                        <ExpandIcon />
                       </span>
                     </button>
                   ))}
@@ -473,14 +712,18 @@ function ProjectGallery() {
                   >
                     <div className="campaign-card-image">
                       {getCampaignThumbnail(project) ? (
-                        <MediaRenderer media={getCampaignThumbnail(project)} />
+                        <MediaRenderer
+                          media={getCampaignThumbnail(project)}
+                        />
                       ) : (
                         <span>NO PREVIEW AVAILABLE</span>
                       )}
 
                       <div className="campaign-card-overlay">
                         <span>VIEW CAMPAIGN</span>
-                        <span aria-hidden="true">↗</span>
+                        <span aria-hidden="true">
+                          <ExpandIcon />
+                        </span>
                       </div>
                     </div>
 
@@ -494,7 +737,8 @@ function ProjectGallery() {
                 </div>
               )}
 
-              {!isImageGrid &&
+              {!isCollage &&
+                !isImageGrid &&
                 !isProductScroll &&
                 !isThumbnailScroll &&
                 !isSingleFeed &&
@@ -525,7 +769,9 @@ function ProjectGallery() {
             className="image-lightbox-content"
             role="dialog"
             aria-modal="true"
-            aria-label={selectedImage.alt || "Full-size portfolio image"}
+            aria-label={
+              selectedImage.alt || "Full-size portfolio image"
+            }
             onClick={(event) => event.stopPropagation()}
           >
             <button
@@ -534,7 +780,7 @@ function ProjectGallery() {
               onClick={closeImageLightbox}
               aria-label="Close image"
             >
-              ×
+              <CloseIcon />
             </button>
 
             <div className="image-lightbox-media">
@@ -578,7 +824,7 @@ function ProjectGallery() {
                 onClick={closeCampaignModal}
                 aria-label="Close campaign"
               >
-                ×
+                <CloseIcon />
               </button>
             </header>
 
@@ -611,16 +857,18 @@ function ProjectGallery() {
                   disabled={activeSlide === 0}
                   aria-label="Previous slide"
                 >
-                  ←
+                  <ChevronLeftIcon />
                 </button>
 
                 <button
                   type="button"
                   onClick={goToNextSlide}
-                  disabled={activeSlide >= modalMedia.length - 1}
+                  disabled={
+                    activeSlide >= modalMedia.length - 1
+                  }
                   aria-label="Next slide"
                 >
-                  →
+                  <ChevronRightIcon />
                 </button>
               </div>
 

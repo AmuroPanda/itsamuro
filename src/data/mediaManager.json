@@ -1,0 +1,45 @@
+{
+  "Stop N Go/Social Media/Video Content/Video Editing": {
+    "order": [],
+    "youtubeProjects": [
+      {
+        "id": "stopngo-portrait-videos",
+        "title": "Portrait Videos",
+        "mode": "shorts-grid",
+        "media": [
+          {
+            "type": "youtube-shorts",
+            "src": "https://youtube.com/shorts/4zO70pXOyFs?feature=share",
+            "title": "Video 6"
+          },
+          {
+            "type": "youtube-shorts",
+            "src": "https://youtube.com/shorts/-3tot4-p_I4",
+            "title": "Stop'N'Go Short 01"
+          },
+          {
+            "type": "youtube-shorts",
+            "src": "https://youtube.com/shorts/aWq9VAAsPJ0",
+            "title": "Stop'N'Go Short 02"
+          },
+          {
+            "type": "youtube-shorts",
+            "src": "https://youtube.com/shorts/Zu7zOMKJN6w",
+            "title": "Stop'N'Go Short 03"
+          },
+          {
+            "type": "youtube-shorts",
+            "src": "https://youtube.com/shorts/rgA6kb6_3NA",
+            "title": "Stop'N'Go Short 04"
+          },
+          {
+            "type": "youtube-shorts",
+            "src": "https://youtube.com/shorts/ENowsDsu8BY",
+            "title": "Stop'N'Go Short 05"
+          }
+        ]
+      }
+    ]
+  },
+  "Axioo Indonesia/Key Visual/Axioo Hype 2": {}
+}

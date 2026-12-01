@@ -5,6 +5,7 @@ import Navigation from "./components/Navigation";
 import Footer from "./components/Footer";
 import LayoutEditor from "./components/LayoutEditor";
 import LayoutStyleOverrides from "./components/LayoutStyleOverrides";
+import MediaManager from "./components/MediaManager";
 
 import Home from "./pages/Home";
 import Portfolio from "./pages/Portfolio";
@@ -36,7 +37,12 @@ function App() {
 
       <Footer />
 
-      {import.meta.env.DEV && <LayoutEditor />}
+      {import.meta.env.DEV && (
+        <>
+          <LayoutEditor />
+          <MediaManager />
+        </>
+      )}
     </>
   );
 }

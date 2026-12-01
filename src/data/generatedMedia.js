@@ -365,6 +365,33 @@ const generatedMedia = {
     ],
     "total": 7
   },
+  "Axioo Indonesia/Social Media/Carousel/Carousel 07": {
+    "title": "Carousel 07",
+    "cover": "/assets/projects/Axioo%20Indonesia/Social%20Media/Carousel/Carousel%2007/cover/Carousel%20HYPE%20AI%205_Slide%201.jpg",
+    "gallery": [
+      {
+        "type": "image",
+        "src": "/assets/projects/Axioo%20Indonesia/Social%20Media/Carousel/Carousel%2007/gallery/Carousel%20HYPE%20AI%205_Slide%202.jpg",
+        "alt": "Carousel HYPE AI 5_Slide 2"
+      },
+      {
+        "type": "image",
+        "src": "/assets/projects/Axioo%20Indonesia/Social%20Media/Carousel/Carousel%2007/gallery/Carousel%20HYPE%20AI%205_Slide%203.jpg",
+        "alt": "Carousel HYPE AI 5_Slide 3"
+      },
+      {
+        "type": "image",
+        "src": "/assets/projects/Axioo%20Indonesia/Social%20Media/Carousel/Carousel%2007/gallery/Carousel%20HYPE%20AI%205_Slide%204.jpg",
+        "alt": "Carousel HYPE AI 5_Slide 4"
+      },
+      {
+        "type": "image",
+        "src": "/assets/projects/Axioo%20Indonesia/Social%20Media/Carousel/Carousel%2007/gallery/Carousel%20HYPE%20AI%205_Slide%205.jpg",
+        "alt": "Carousel HYPE AI 5_Slide 5"
+      }
+    ],
+    "total": 5
+  },
   "Axioo Indonesia/Social Media/Single Feed/Campaign 01": {
     "title": "Campaign 01",
     "cover": "/assets/projects/Axioo%20Indonesia/Social%20Media/Single%20Feed/Campaign%2001/cover/FEED%20SI%20ANAK%20DESIGN_OPSI.webp",

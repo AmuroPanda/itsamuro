@@ -4,6 +4,7 @@ import path from "node:path";
 
 const PROJECTS_DIR = path.resolve("public/assets/projects");
 const OUTPUT_FILE = path.resolve("src/data/generatedMedia.js");
+const MANAGER_FILE = path.resolve("src/data/mediaManager.json");
 
 const MEDIA_TYPES = {
   image: [".jpg", ".jpeg", ".png", ".webp"],
@@ -18,16 +19,12 @@ function getMediaType(filename) {
   const extension = path.extname(filename).toLowerCase();
 
   for (const [type, extensions] of Object.entries(MEDIA_TYPES)) {
-    if (extensions.includes(extension)) {
-      return type;
-    }
+    if (extensions.includes(extension)) return type;
   }
 
   return null;
 }
 
-// Encode nama folder dan file.
-// Karakter + dipertahankan agar URL cocok dengan akses Vite.
 function encodePath(filePath) {
   return filePath
     .split("/")
@@ -38,9 +35,7 @@ function encodePath(filePath) {
 }
 
 function getMediaFiles(folderPath) {
-  if (!fs.existsSync(folderPath)) {
-    return [];
-  }
+  if (!fs.existsSync(folderPath)) return [];
 
   return fs
     .readdirSync(folderPath, { withFileTypes: true })
@@ -60,9 +55,7 @@ function getMediaFiles(folderPath) {
 }
 
 function scanProjectFolders(directory) {
-  if (!fs.existsSync(directory)) {
-    return [];
-  }
+  if (!fs.existsSync(directory)) return [];
 
   const entries = fs.readdirSync(directory, {
     withFileTypes: true,
@@ -74,7 +67,6 @@ function scanProjectFolders(directory) {
     if (!entry.isDirectory()) continue;
 
     const fullPath = path.join(directory, entry.name);
-
     const coverFolder = path.join(fullPath, "cover");
     const galleryFolder = path.join(fullPath, "gallery");
 
@@ -110,7 +102,43 @@ function createMediaItem(filename, relativePath, folderName) {
   };
 }
 
+function readManagerData() {
+  if (!fs.existsSync(MANAGER_FILE)) return {};
+
+  try {
+    const data = JSON.parse(
+      fs.readFileSync(MANAGER_FILE, "utf8")
+    );
+
+    return data && typeof data === "object" ? data : {};
+  } catch {
+    console.warn("Media Manager JSON tidak valid. Menggunakan konfigurasi kosong.");
+    return {};
+  }
+}
+
+function applyMediaOrder(files, order = []) {
+  if (!Array.isArray(order) || order.length === 0) {
+    return files;
+  }
+
+  const fileMap = new Map(
+    files.map((file) => [file, file])
+  );
+
+  const ordered = order
+    .filter((filename) => fileMap.has(filename))
+    .map((filename) => fileMap.get(filename));
+
+  const remaining = files.filter(
+    (filename) => !order.includes(filename)
+  );
+
+  return [...ordered, ...remaining];
+}
+
 function generateMediaManifest() {
+  const managerData = readManagerData();
   const projectFolders = scanProjectFolders(PROJECTS_DIR);
   const manifest = {};
 
@@ -127,8 +155,13 @@ function generateMediaManifest() {
       return type === "image" || type === "gif";
     });
 
-    const galleryFiles = getMediaFiles(
+    let galleryFiles = getMediaFiles(
       path.join(projectFolder, "gallery")
+    );
+
+    galleryFiles = applyMediaOrder(
+      galleryFiles,
+      managerData[relativePath]?.order
     );
 
     const cover = coverFiles[0]
@@ -140,11 +173,7 @@ function generateMediaManifest() {
       : null;
 
     const gallery = galleryFiles.map((filename) =>
-      createMediaItem(
-        filename,
-        relativePath,
-        "gallery"
-      )
+      createMediaItem(filename, relativePath, "gallery")
     );
 
     manifest[relativePath] = {
@@ -177,9 +206,7 @@ function generateMediaManifest() {
   );
 
   console.log(
-    `Media manifest generated: ${
-      Object.keys(manifest).length
-    } project(s).`
+    `Media manifest generated: ${Object.keys(manifest).length} project(s).`
   );
 }
 

@@ -98,9 +98,19 @@
   min-width: 0;
 }
 
+/*
+  Semua video di dalam Shorts Grid dipaksa
+  menggunakan rasio vertikal 9:16.
+
+  Aturan ini juga memperbaiki video Shorts lama
+  yang sebelumnya tersimpan sebagai type: youtube.
+*/
+
+.shorts-video-card .media-youtube,
 .shorts-video-card .media-youtube-short {
   width: 100%;
   aspect-ratio: 9 / 16;
+  margin-inline: auto;
 }
 
 .shorts-video-card h3 {
