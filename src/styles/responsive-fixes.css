@@ -1,0 +1,800 @@
+/* =========================================
+   ITSAMURO ΓÇö RESPONSIVE FIXES
+   Readability, spacing, and touch usability
+   Desktop design remains unchanged
+========================================= */
+
+/* =========================================
+   TABLET / IPAD
+========================================= */
+
+@media (min-width: 769px) and (max-width: 1100px) {
+  :root {
+    --page-padding: clamp(24px, 4vw, 42px);
+  }
+
+  /* HEADER */
+
+  .site-header {
+    gap: 16px;
+  }
+
+  .main-navigation {
+    gap: 16px;
+  }
+
+  .nav-link {
+    font-size: 13px;
+  }
+
+  .header-index {
+    font-size: 9px;
+  }
+
+  /* GALLERY */
+
+  .gallery-breadcrumb {
+    font-size: 10px;
+    gap: 12px;
+  }
+
+  .gallery-index,
+  .gallery-meta {
+    font-size: 10px;
+  }
+
+  .project-card-heading p {
+    font-size: 12px;
+  }
+
+  .campaign-card-info h2 {
+    font-size: 14px;
+  }
+
+  .campaign-card-info > span,
+  .campaign-card-overlay {
+    font-size: 10px;
+  }
+
+  .image-lightbox-caption {
+    font-size: 10px;
+  }
+
+  /* ABOUT */
+
+  .about-section-label,
+  .about-experience-number,
+  .about-capabilities-content li span {
+    font-size: 11px;
+  }
+
+  .about-tools-list span {
+    font-size: 13px;
+  }
+
+  /* CONTACT */
+
+  .contact-index,
+  .contact-social-label,
+  .contact-decoration {
+    font-size: 10px;
+  }
+
+  /* FOOTER */
+
+  .footer-bottom {
+    font-size: 11px;
+  }
+
+  .footer-socials a {
+    font-size: 12px;
+  }
+}
+
+/* =========================================
+   MOBILE / SMALL TABLET
+========================================= */
+
+@media (max-width: 768px) {
+  /* HEADER */
+
+  .site-header {
+    row-gap: 18px;
+  }
+
+  .site-logo {
+    font-size: 23px;
+  }
+
+  .main-navigation {
+    gap: 12px 22px;
+  }
+
+  .nav-link {
+    min-height: 42px;
+    padding: 10px 0;
+    font-size: 14px;
+  }
+
+  .header-index {
+    font-size: 10px;
+  }
+
+  /* HOME */
+
+  .hero-topline,
+  .hero-bottomline,
+  .focus-heading {
+    font-size: 10px;
+    line-height: 1.5;
+  }
+
+  .hero-kicker {
+    font-size: 11px;
+    line-height: 1.5;
+  }
+
+  .hero-description,
+  .intro-description {
+    font-size: 15px;
+    line-height: 1.7;
+  }
+
+  .button-primary,
+  .button-text,
+  .text-link {
+    font-size: 13px;
+    line-height: 1.4;
+  }
+
+  .focus-number {
+    font-size: 11px;
+  }
+
+  .focus-item p {
+    font-size: 14px;
+    line-height: 1.6;
+  }
+
+  /* PORTFOLIO */
+
+  .portfolio-eyebrow {
+    font-size: 10px;
+    line-height: 1.5;
+  }
+
+  .company-tab {
+    font-size: 13px;
+  }
+
+  .category-tab {
+    font-size: 15px;
+  }
+
+  .subcategory-card h3 {
+    font-size: 18px;
+  }
+
+  /* GALLERY */
+
+  .gallery-breadcrumb {
+    gap: 9px;
+    font-size: 10px;
+    line-height: 1.6;
+  }
+
+  .gallery-index {
+    font-size: 10px;
+  }
+
+  .gallery-hero > p {
+    font-size: 15px;
+    line-height: 1.7;
+  }
+
+  .gallery-meta {
+    gap: 12px 18px;
+    font-size: 10px;
+    line-height: 1.6;
+  }
+
+  .project-card-heading h2 {
+    font-size: 19px;
+  }
+
+  .project-card-heading p {
+    font-size: 12px;
+    line-height: 1.5;
+  }
+
+  .campaign-card-info h2 {
+    font-size: 13px;
+    line-height: 1.4;
+  }
+
+  .campaign-card-info > span {
+    font-size: 10px;
+    line-height: 1.5;
+  }
+
+  .campaign-card-overlay {
+    padding: 10px;
+    font-size: 10px;
+    line-height: 1.5;
+  }
+
+  .campaign-card-image > span {
+    font-size: 11px;
+  }
+
+  .shorts-video-card h3 {
+    font-size: 12px;
+    line-height: 1.4;
+  }
+
+  .image-lightbox-caption {
+    font-size: 10px;
+    line-height: 1.5;
+  }
+
+  .project-placeholder,
+  .gallery-not-found > span {
+    font-size: 11px;
+  }
+
+  .gallery-not-found a,
+  .gallery-back a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    font-size: 12px;
+  }
+
+  /* CAMPAIGN MODAL */
+
+  .campaign-modal-header > div > span {
+    font-size: 10px;
+  }
+
+  .campaign-modal-counter,
+  .campaign-modal-hint {
+    font-size: 10px;
+  }
+
+  .campaign-modal-controls button {
+    width: 42px;
+    height: 42px;
+  }
+
+  /* ABOUT */
+
+  .about-section-label {
+    font-size: 11px;
+  }
+
+  .about-profile-content p {
+    font-size: 15px;
+    line-height: 1.75;
+  }
+
+  .about-experience-number {
+    font-size: 11px;
+  }
+
+  .about-role {
+    font-size: 14px;
+  }
+
+  .about-experience-main p {
+    font-size: 14px;
+    line-height: 1.7;
+  }
+
+  .about-capabilities-content li {
+    font-size: 15px;
+  }
+
+  .about-capabilities-content li span {
+    font-size: 11px;
+  }
+
+  .about-tools-list span {
+    padding: 10px 13px;
+    font-size: 13px;
+  }
+
+  /* CONTACT */
+
+  .contact-index,
+  .contact-social-label {
+    font-size: 11px;
+  }
+
+  .contact-description {
+    font-size: 15px;
+    line-height: 1.7;
+  }
+
+  .contact-email {
+    font-size: 17px;
+    line-height: 1.5;
+  }
+
+  .contact-social-links a {
+    min-height: 42px;
+    font-size: 14px;
+  }
+
+  .contact-social-links a span {
+    font-size: 16px;
+  }
+
+  .contact-decoration {
+    font-size: 10px;
+    line-height: 1.6;
+  }
+
+  /* FOOTER */
+
+  .footer-top > a {
+    min-height: 44px;
+    font-size: 14px;
+  }
+
+  .footer-bottom {
+    font-size: 11px;
+  }
+
+  .footer-socials a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    font-size: 13px;
+  }
+}
+
+/* =========================================
+   MOBILE
+========================================= */
+
+@media (max-width: 560px) {
+  /* HEADER */
+
+  .site-header {
+    padding-top: 20px;
+    padding-bottom: 18px;
+    row-gap: 14px;
+  }
+
+  .site-logo {
+    font-size: 23px;
+  }
+
+  .main-navigation {
+    gap: 8px 20px;
+  }
+
+  .nav-link {
+    min-height: 42px;
+    font-size: 14px;
+  }
+
+  .header-index {
+    font-size: 10px;
+  }
+
+  /* HOME */
+
+  .hero-topline,
+  .hero-bottomline,
+  .focus-heading {
+    font-size: 10px;
+  }
+
+  .hero-kicker {
+    font-size: 10px;
+  }
+
+  .hero-description,
+  .intro-description {
+    font-size: 14px;
+    line-height: 1.7;
+  }
+
+  .button-primary,
+  .button-text,
+  .text-link {
+    font-size: 13px;
+  }
+
+  .focus-number {
+    font-size: 11px;
+  }
+
+  .focus-item p {
+    font-size: 14px;
+  }
+
+  /* PORTFOLIO */
+
+  .portfolio-eyebrow {
+    font-size: 10px;
+  }
+
+  .company-tab {
+    font-size: 13px;
+  }
+
+  .category-tab {
+    font-size: 15px;
+  }
+
+  .subcategory-card h3 {
+    font-size: 17px;
+  }
+
+  /* GALLERY */
+
+  .gallery-breadcrumb {
+    gap: 8px;
+    padding: 18px 0;
+    font-size: 10px;
+  }
+
+  .gallery-index {
+    margin-bottom: 16px;
+    font-size: 10px;
+  }
+
+  .gallery-hero > p {
+    font-size: 14px;
+  }
+
+  .gallery-meta {
+    gap: 10px 14px;
+    font-size: 10px;
+  }
+
+  .project-card-heading h2 {
+    font-size: 18px;
+  }
+
+  .project-card-heading p {
+    font-size: 12px;
+  }
+
+  .campaign-card-info {
+    gap: 6px;
+  }
+
+  .campaign-card-info h2 {
+    font-size: 12px;
+    line-height: 1.45;
+  }
+
+  .campaign-card-info > span {
+    font-size: 9px;
+  }
+
+  .campaign-card-overlay {
+    padding: 8px;
+    font-size: 9px;
+  }
+
+  .shorts-video-card h3 {
+    font-size: 11px;
+  }
+
+  .image-lightbox-caption {
+    font-size: 10px;
+  }
+
+  /* MODALS */
+
+  .campaign-modal-header > div > span {
+    font-size: 10px;
+  }
+
+  .campaign-modal-header h2 {
+    font-size: 16px;
+  }
+
+  .campaign-modal-counter {
+    font-size: 10px;
+  }
+
+  .campaign-modal-controls button {
+    width: 42px;
+    height: 42px;
+  }
+
+  .image-lightbox-close {
+    width: 42px;
+    height: 42px;
+  }
+
+  /* ABOUT */
+
+  .about-section-label {
+    font-size: 11px;
+  }
+
+  .about-description {
+    font-size: 16px;
+    line-height: 1.6;
+  }
+
+  .about-profile-content p {
+    font-size: 14px;
+  }
+
+  .about-experience-number {
+    font-size: 11px;
+  }
+
+  .about-experience-main h3 {
+    font-size: 20px;
+  }
+
+  .about-role {
+    font-size: 13px;
+  }
+
+  .about-experience-main p {
+    font-size: 14px;
+  }
+
+  .about-capabilities-content li {
+    font-size: 14px;
+  }
+
+  .about-tools-list span {
+    padding: 9px 11px;
+    font-size: 12px;
+  }
+
+  /* CONTACT */
+
+  .contact-index,
+  .contact-social-label {
+    font-size: 10px;
+  }
+
+  .contact-description {
+    font-size: 14px;
+    line-height: 1.7;
+  }
+
+  .contact-email {
+    font-size: 15px;
+  }
+
+  .contact-social-links {
+    gap: 12px 16px;
+  }
+
+  .contact-social-links a {
+    min-height: 42px;
+    font-size: 13px;
+  }
+
+  .contact-decoration {
+    font-size: 9px;
+  }
+
+  /* FOOTER */
+
+  .footer-top > a {
+    font-size: 13px;
+  }
+
+  .footer-bottom {
+    font-size: 11px;
+  }
+
+  .footer-socials {
+    gap: 10px 16px;
+  }
+
+  .footer-socials a {
+    min-height: 40px;
+    font-size: 12px;
+  }
+}
+
+/* =========================================
+   SMALL MOBILE
+========================================= */
+
+@media (max-width: 380px) {
+  :root {
+    --page-padding: 16px;
+  }
+
+  .site-header {
+    row-gap: 12px;
+  }
+
+  .site-logo {
+    font-size: 21px;
+  }
+
+  .main-navigation {
+    gap: 6px 16px;
+  }
+
+  .nav-link {
+    font-size: 13px;
+  }
+
+  .header-index {
+    font-size: 9px;
+  }
+
+  .hero-topline,
+  .hero-bottomline,
+  .focus-heading {
+    font-size: 9px;
+  }
+
+  .hero-kicker {
+    font-size: 10px;
+  }
+
+  .hero-description {
+    font-size: 14px;
+  }
+
+  .portfolio-eyebrow {
+    font-size: 9px;
+  }
+
+  .company-tab {
+    font-size: 12px;
+  }
+
+  .category-tab {
+    font-size: 14px;
+  }
+
+  .gallery-breadcrumb {
+    font-size: 9px;
+  }
+
+  .gallery-index,
+  .gallery-meta {
+    font-size: 9px;
+  }
+
+  .gallery-hero > p {
+    font-size: 13px;
+  }
+
+  .project-card-heading h2 {
+    font-size: 17px;
+  }
+
+  .project-card-heading p {
+    font-size: 11px;
+  }
+
+  .campaign-card-info h2 {
+    font-size: 12px;
+  }
+
+  .campaign-card-info > span {
+    font-size: 9px;
+  }
+
+  .campaign-card-overlay {
+    font-size: 9px;
+  }
+
+  .about-section-label {
+    font-size: 10px;
+  }
+
+  .about-profile-content p,
+  .about-experience-main p {
+    font-size: 14px;
+  }
+
+  .about-tools-list span {
+    font-size: 12px;
+  }
+
+  .contact-description {
+    font-size: 14px;
+  }
+
+  .contact-email {
+    font-size: 14px;
+  }
+
+  .contact-decoration {
+    font-size: 9px;
+  }
+
+  .footer-bottom {
+    font-size: 10px;
+  }
+
+  .footer-socials a {
+    font-size: 12px;
+  }
+}
+
+/* =========================================
+   TOUCH INTERACTION
+========================================= */
+
+@media (hover: none) {
+  .campaign-card-overlay {
+    opacity: 1;
+  }
+
+  .image-grid-zoom,
+  .justified-collage-zoom {
+    opacity: 1;
+  }
+
+  .nav-link,
+  .company-tab,
+  .category-tab,
+  .campaign-card,
+  .contact-social-links a,
+  .footer-socials a {
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+/* =========================================
+   TEXT & LAYOUT SAFETY
+========================================= */
+
+.site-header,
+.site-footer,
+.gallery-page,
+.about-page,
+.contact-page {
+  min-width: 0;
+}
+
+.contact-email,
+.footer-top > a {
+  overflow-wrap: anywhere;
+}
+
+.campaign-card-info h2,
+.project-card-heading h2,
+.about-experience-main h3 {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 768px) {
+  .campaign-modal-content {
+    min-height: 0;
+  }
+
+  .campaign-modal-header,
+  .campaign-modal-footer {
+    flex-shrink: 0;
+  }
+
+  .campaign-modal-track {
+    min-height: 0;
+  }
+
+  .campaign-modal-slide {
+    min-height: 0;
+  }
+
+  .image-lightbox-content {
+    min-height: 0;
+  }
+
+  .contact-social-links,
+  .footer-socials {
+    min-width: 0;
+  }
+}

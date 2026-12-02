@@ -11,7 +11,6 @@ import JustifiedCollage from "../components/JustifiedCollage";
 import "../styles/gallery.css";
 import "../styles/collage.css";
 
-// Ikon SVG agar tidak mengalami masalah encoding karakter.
 function ArrowLeftIcon() {
   return (
     <svg
@@ -24,6 +23,7 @@ function ArrowLeftIcon() {
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
+      style={{ display: "block", flex: "0 0 auto" }}
     >
       <path d="M19 12H5" />
       <path d="m12 19-7-7 7-7" />
@@ -110,7 +110,16 @@ function ChevronRightIcon() {
   );
 }
 
-// Deteksi jenis layout berdasarkan folder proyek.
+function getPortfolioReturnUrl(company, category, subcategory) {
+  const params = new URLSearchParams({
+    company: company.id,
+    category: category.id,
+    subcategory: subcategory.id,
+  });
+
+  return `/portfolio?${params.toString()}`;
+}
+
 function getProjectMode(assetPath = "") {
   const parts = assetPath
     .split("/")
@@ -128,19 +137,20 @@ function getProjectMode(assetPath = "") {
     parts.includes("stop n go") &&
     parts.includes("sales campaign");
 
+  const isPersonalArtwork =
+    parts.includes("personal artwork");
+
   if (
     isAxiooSalesCampaign ||
     isKompasEvents ||
-    isStopNgoSalesCampaign
+    isStopNgoSalesCampaign ||
+    isPersonalArtwork
   ) {
     return "collage";
   }
 
-  if (
-    parts.includes("key visual") ||
-    parts.includes("personal artwork")
-  ) {
-    return "image-grid";
+  if (parts.includes("key visual")) {
+    return "collage";
   }
 
   if (parts.includes("product showcase")) {
@@ -178,7 +188,6 @@ function hasMedia(assetSet) {
   );
 }
 
-// Membaca media otomatis dari folder proyek.
 function createProjects(assetPath, subcategory) {
   if (!assetPath) return [];
 
@@ -209,7 +218,6 @@ function createProjects(assetPath, subcategory) {
   }));
 }
 
-// Menyesuaikan tipe video berdasarkan grup dan URL.
 function normalizeProjectMedia(project) {
   const isShortsGroup = project.mode === "shorts-grid";
 
@@ -238,7 +246,6 @@ function normalizeProjectMedia(project) {
   };
 }
 
-// Menggabungkan cover dan gallery tanpa duplikasi.
 function createMediaItems(project, includeCover = true) {
   const items = [];
 
@@ -292,11 +299,15 @@ function ProjectGallery() {
     (item) => item.id === subcategoryId
   );
 
+  const portfolioReturnUrl =
+    company && category && subcategory
+      ? getPortfolioReturnUrl(company, category, subcategory)
+      : "/portfolio";
+
   const automaticProjects = subcategory
     ? createProjects(subcategory.assetPath, subcategory)
     : [];
 
-  // Gunakan konfigurasi YouTube dari Media Manager jika tersedia.
   const savedYoutubeProjects = subcategory?.assetPath
     ? mediaManagerData[subcategory.assetPath]?.youtubeProjects
     : null;
@@ -316,7 +327,6 @@ function ProjectGallery() {
       ]
     : originalManualProjects;
 
-  // Normalisasi media sebelum diteruskan ke MediaRenderer.
   const manualProjects = manualProjectsSource.map((project) =>
     normalizeProjectMedia({
       ...project,
@@ -338,7 +348,6 @@ function ProjectGallery() {
     ? createMediaItems(selectedCampaign)
     : [];
 
-  // Reset posisi slide ketika campaign berubah.
   useEffect(() => {
     if (!selectedCampaign) return;
 
@@ -352,7 +361,6 @@ function ProjectGallery() {
     }
   }, [selectedCampaign]);
 
-  // Mengunci scroll halaman ketika modal campaign terbuka.
   useEffect(() => {
     if (!selectedCampaign) return;
 
@@ -364,7 +372,6 @@ function ProjectGallery() {
     };
   }, [selectedCampaign]);
 
-  // Keyboard navigation untuk campaign modal.
   useEffect(() => {
     if (!selectedCampaign) return;
 
@@ -398,7 +405,6 @@ function ProjectGallery() {
     };
   }, [selectedCampaign]);
 
-  // Keyboard dan scroll lock untuk image lightbox.
   useEffect(() => {
     if (!selectedImage) return;
 
@@ -479,7 +485,8 @@ function ProjectGallery() {
           <span>404 / PROJECT NOT FOUND</span>
           <h1>Page not found.</h1>
           <Link to="/portfolio">
-            <ArrowLeftIcon /> BACK TO PORTFOLIO
+            <ArrowLeftIcon />
+            <span>BACK TO PORTFOLIO</span>
           </Link>
         </div>
       </main>
@@ -490,7 +497,6 @@ function ProjectGallery() {
     return <Navigate to="/portfolio" replace />;
   }
 
-  // Hitung media berdasarkan item unik yang benar-benar ditampilkan.
   const totalMedia = projects.reduce(
     (total, project) =>
       total + createMediaItems(project).length,
@@ -500,8 +506,25 @@ function ProjectGallery() {
   return (
     <main className="gallery-page">
       <div className="gallery-back">
-        <Link to="/portfolio">
-          <ArrowLeftIcon /> BACK TO WORK
+        <Link
+          to={portfolioReturnUrl}
+          aria-label={`Back to ${company.name}, ${category.label}, ${subcategory.label}`}
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: "10px",
+            minHeight: "44px",
+            padding: "10px 14px",
+            margin: "-10px -14px",
+            fontSize: "11px",
+            lineHeight: 1,
+            letterSpacing: "0.08em",
+            boxSizing: "border-box",
+          }}
+        >
+          <ArrowLeftIcon />
+          <span>BACK TO WORK</span>
         </Link>
       </div>
 
@@ -510,7 +533,19 @@ function ProjectGallery() {
         <span>/</span>
         <span>{company.name.toUpperCase()}</span>
         <span>/</span>
-        <span>{subcategory.label.toUpperCase()}</span>
+        <span>{category.label.toUpperCase()}</span>
+        <span>/</span>
+        <Link
+          to={portfolioReturnUrl}
+          aria-label={`Return to ${subcategory.label} in ${category.label}`}
+          style={{
+            fontWeight: 600,
+            textDecoration: "underline",
+            textUnderlineOffset: "4px",
+          }}
+        >
+          {subcategory.label.toUpperCase()}
+        </Link>
       </div>
 
       <section className="gallery-hero">

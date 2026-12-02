@@ -41,5 +41,129 @@
       }
     ]
   },
-  "Axioo Indonesia/Key Visual/Axioo Hype 2": {}
+  "Axioo Indonesia/Key Visual/Axioo Hype 2": {},
+  "Axioo Indonesia/Video Content/Video Editing": {
+    "order": [],
+    "youtubeProjects": [
+      {
+        "id": "axioo-landscape-videos",
+        "title": "Landscape Videos",
+        "mode": "youtube-gallery",
+        "media": [
+          {
+            "type": "youtube",
+            "src": "https://youtu.be/v372TzhqPUg",
+            "title": "Axioo Video 01"
+          },
+          {
+            "type": "youtube",
+            "src": "https://youtu.be/o2M6tHCs74Y",
+            "title": "Axioo Video 02"
+          },
+          {
+            "type": "youtube",
+            "src": "https://youtu.be/Dlk9hKQ-W3M",
+            "title": "Axioo Video 03"
+          },
+          {
+            "type": "youtube",
+            "src": "https://youtu.be/if2tcQEIMYI",
+            "title": "Axioo Video 04"
+          },
+          {
+            "type": "youtube",
+            "src": "https://youtu.be/F969iYWgKb8",
+            "title": "Axioo Video 05"
+          },
+          {
+            "type": "youtube",
+            "src": "https://youtu.be/_bfDedNRgqM",
+            "title": "Axioo Video 06"
+          },
+          {
+            "type": "youtube",
+            "src": "https://youtu.be/iJFSm2d3EtQ",
+            "title": "Video 7"
+          }
+        ]
+      },
+      {
+        "id": "axioo-portrait-videos",
+        "title": "Portrait Videos",
+        "mode": "shorts-grid",
+        "media": [
+          {
+            "type": "youtube-shorts",
+            "src": "https://youtube.com/shorts/M0AJPwzR58Y",
+            "title": "Axioo Short 01"
+          },
+          {
+            "type": "youtube-shorts",
+            "src": "https://youtube.com/shorts/w4agwNOrolY",
+            "title": "Axioo Short 02"
+          },
+          {
+            "type": "youtube-shorts",
+            "src": "https://youtube.com/shorts/vcle091e78g",
+            "title": "Axioo Short 03"
+          },
+          {
+            "type": "youtube-shorts",
+            "src": "https://youtube.com/shorts/lMPxSGH0Uzk",
+            "title": "Axioo Short 04"
+          },
+          {
+            "type": "youtube-shorts",
+            "src": "https://youtube.com/shorts/JgQ_Dndhz_A",
+            "title": "Axioo Short 05"
+          },
+          {
+            "type": "youtube-shorts",
+            "src": "https://youtube.com/shorts/a_1qTq-J_M0",
+            "title": "Axioo Short 06"
+          },
+          {
+            "type": "youtube-shorts",
+            "src": "https://youtube.com/shorts/ZO6ONpNc2Lk",
+            "title": "Axioo Short 07"
+          },
+          {
+            "type": "youtube-shorts",
+            "src": "https://youtube.com/shorts/Ad4KxvosYyQ?feature=share",
+            "title": "Video 14"
+          },
+          {
+            "type": "youtube-shorts",
+            "src": "https://youtube.com/shorts/N7BFzoCouhM?feature=share",
+            "title": "Video 13"
+          },
+          {
+            "type": "youtube-shorts",
+            "src": "https://youtube.com/shorts/HmKRgXlnXiU",
+            "title": "Axioo Short 08"
+          },
+          {
+            "type": "youtube-shorts",
+            "src": "https://youtube.com/shorts/_CIcRWVpT3Y",
+            "title": "Axioo Short 09"
+          },
+          {
+            "type": "youtube-shorts",
+            "src": "https://youtube.com/shorts/MyWw0zi64xc",
+            "title": "Axioo Short 10"
+          },
+          {
+            "type": "youtube-shorts",
+            "src": "https://youtube.com/shorts/LVzg3ZPFXKs",
+            "title": "Axioo Short 11"
+          },
+          {
+            "type": "youtube-shorts",
+            "src": "https://youtube.com/shorts/Y9JZidk6T8s",
+            "title": "Axioo Short 12"
+          }
+        ]
+      }
+    ]
+  }
 }

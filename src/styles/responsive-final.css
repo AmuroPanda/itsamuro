@@ -1,0 +1,133 @@
+
+/* =========================================
+   ITSAMURO — FINAL RESPONSIVE ADJUSTMENTS
+   Tablet and Mobile
+========================================= */
+
+/* PREVENT HORIZONTAL OVERFLOW */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  max-width: 100%;
+}
+
+body {
+  overflow-x: hidden;
+}
+
+img,
+video,
+iframe {
+  max-width: 100%;
+}
+
+/* =========================================
+   TABLET
+   769px – 1100px
+========================================= */
+
+@media (min-width: 769px) and (max-width: 1100px) {
+  .home-page,
+  .portfolio-page,
+  .gallery-page {
+    max-width: 100%;
+  }
+
+  /* AREAS OF FOCUS: 2 + 1 */
+
+  .focus-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .focus-item:nth-child(3) {
+    grid-column: 1 / -1;
+  }
+}
+
+/* =========================================
+   SMALL TABLET
+   561px – 768px
+========================================= */
+
+@media (min-width: 561px) and (max-width: 768px) {
+  .home-page,
+  .portfolio-page,
+  .gallery-page {
+    max-width: 100%;
+  }
+
+  /* AREAS OF FOCUS: 2 + 1 */
+
+  .focus-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .focus-item:nth-child(3) {
+    grid-column: 1 / -1;
+  }
+}
+
+/* =========================================
+   MOBILE
+   560px AND BELOW
+========================================= */
+
+@media (max-width: 560px) {
+  .home-page,
+  .portfolio-page,
+  .gallery-page {
+    width: 100%;
+    max-width: 100%;
+  }
+
+  /* AREAS OF FOCUS: VERTICAL */
+
+  .focus-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .focus-item:nth-child(3) {
+    grid-column: auto;
+  }
+
+  /* KEEP CONTENT INSIDE MOBILE WIDTH */
+
+  .hero-content,
+  .intro-content,
+  .focus-item,
+  .portfolio-heading,
+  .gallery-hero,
+  .contact-content {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .hero-title,
+  .portfolio-heading h1,
+  .gallery-hero h1,
+  .about-intro h1,
+  .contact-content h1 {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+}
+
+/* =========================================
+   SMALL MOBILE
+========================================= */
+
+@media (max-width: 380px) {
+  .home-page,
+  .portfolio-page,
+  .gallery-page {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+}

@@ -17,71 +17,98 @@ function resolveImageUrl(src) {
   return `${cleanBase}${src.replace(/^\/+/, "")}`;
 }
 
+function getImageRatio(item) {
+  if (item.width > 0 && item.height > 0) {
+    return item.width / item.height;
+  }
+
+  return 1;
+}
+
+function calculateRowHeight(images, width, gap) {
+  if (!images.length || width <= 0) return 0;
+
+  const totalRatio = images.reduce(
+    (sum, image) => sum + getImageRatio(image),
+    0
+  );
+
+  const totalGap = gap * (images.length - 1);
+
+  if (totalRatio <= 0) return 0;
+
+  return Math.max(1, (width - totalGap) / totalRatio);
+}
+
+// Membagi gambar menjadi baris berisi 2–3 gambar.
+// Pemilihan kelompok mempertimbangkan tinggi baris
+// agar komposisinya tidak terlalu pendek atau terlalu tinggi.
 function buildRows(items, width, gap, targetHeight) {
   if (!items.length || width <= 0) return [];
 
-  const rows = [];
-  let currentRow = [];
+  const total = items.length;
 
-  for (const item of items) {
-    const ratio =
-      item.width > 0 && item.height > 0
-        ? item.width / item.height
-        : 1;
+  const dp = Array(total + 1).fill(null);
 
-    currentRow.push({
-      ...item,
-      ratio,
-    });
+  dp[total] = {
+    cost: 0,
+    groups: [],
+  };
 
-    const totalRatio = currentRow.reduce(
-      (sum, image) => sum + image.ratio,
-      0
-    );
+  for (let i = total - 1; i >= 0; i--) {
+    const possibleSizes =
+      total === 1 ? [1] : [2, 3];
 
-    const estimatedHeight =
-      (width - gap * (currentRow.length - 1)) / totalRatio;
+    for (const size of possibleSizes) {
+      const end = i + size;
 
-    if (
-      currentRow.length > 1 &&
-      estimatedHeight < targetHeight
-    ) {
-      const lastImage = currentRow.pop();
+      if (end > total || !dp[end]) continue;
 
-      const completedRatio = currentRow.reduce(
-        (sum, image) => sum + image.ratio,
-        0
+      const group = items.slice(i, end).map((item) => ({
+        ...item,
+        ratio: getImageRatio(item),
+      }));
+
+      const height = calculateRowHeight(
+        group,
+        width,
+        gap
       );
 
-      rows.push({
-        images: currentRow,
-        height:
-          (width - gap * (currentRow.length - 1)) /
-          completedRatio,
-        justified: true,
-      });
+      if (height <= 0) continue;
 
-      currentRow = [lastImage];
+      // Mengutamakan tinggi baris yang mendekati target.
+      const ratio = height / targetHeight;
+
+      const heightCost = Math.pow(
+        Math.log(Math.max(ratio, 0.01)),
+        2
+      );
+
+      // Sedikit preferensi pada komposisi yang tidak terlalu padat.
+      const compositionCost = size === 3 ? 0.015 : 0;
+
+      const cost =
+        heightCost +
+        compositionCost +
+        dp[end].cost;
+
+      if (!dp[i] || cost < dp[i].cost) {
+        dp[i] = {
+          cost,
+          groups: [group, ...dp[end].groups],
+        };
+      }
     }
   }
 
-  if (currentRow.length > 0) {
-    const totalRatio = currentRow.reduce(
-      (sum, image) => sum + image.ratio,
-      0
-    );
+  // Fallback jika jumlah gambar tidak dapat dibagi 2–3.
+  const groups = dp[0]?.groups || [items];
 
-    const naturalHeight =
-      (width - gap * (currentRow.length - 1)) / totalRatio;
-
-    rows.push({
-      images: currentRow,
-      height: Math.min(naturalHeight, targetHeight),
-      justified: false,
-    });
-  }
-
-  return rows;
+  return groups.map((images) => ({
+    images,
+    height: calculateRowHeight(images, width, gap),
+  }));
 }
 
 function JustifiedCollage({ items = [], onImageClick }) {
@@ -89,16 +116,17 @@ function JustifiedCollage({ items = [], onImageClick }) {
 
   const [containerWidth, setContainerWidth] = useState(0);
   const [dimensions, setDimensions] = useState({});
-  const [loadedSources, setLoadedSources] = useState(false);
 
-  // Ukur lebar area collage.
+  // Mengukur lebar container secara responsif.
   useEffect(() => {
     const container = containerRef.current;
 
     if (!container) return;
 
     const observer = new ResizeObserver((entries) => {
-      setContainerWidth(entries[0]?.contentRect.width || 0);
+      const width = entries[0]?.contentRect.width || 0;
+
+      setContainerWidth(width);
     });
 
     observer.observe(container);
@@ -106,7 +134,7 @@ function JustifiedCollage({ items = [], onImageClick }) {
     return () => observer.disconnect();
   }, []);
 
-  // Ambil ukuran asli setiap gambar menggunakan URL yang benar.
+  // Membaca dimensi asli gambar.
   useEffect(() => {
     let cancelled = false;
 
@@ -116,55 +144,64 @@ function JustifiedCollage({ items = [], onImageClick }) {
         /\.(jpe?g|png|webp|gif|avif)$/i.test(media.src || "")
     );
 
-    if (!imageItems.length) {
-      setLoadedSources(true);
-      return;
-    }
+    if (!imageItems.length) return;
 
-    setLoadedSources(false);
+    const loadImageDimensions = imageItems.map((media) => {
+      return new Promise((resolve) => {
+        const image = new Image();
+        let settled = false;
 
-    const results = {};
-    let completed = 0;
+        const finish = (result) => {
+          if (settled) return;
 
-    function finishLoading() {
-      completed += 1;
+          settled = true;
+          resolve(result);
+        };
 
-      if (completed !== imageItems.length || cancelled) return;
+        image.onload = () => {
+          finish({
+            src: media.src,
+            width: image.naturalWidth,
+            height: image.naturalHeight,
+          });
+        };
+
+        image.onerror = () => finish(null);
+
+        image.src = resolveImageUrl(media.src);
+
+        if (image.complete) {
+          if (image.naturalWidth > 0) {
+            finish({
+              src: media.src,
+              width: image.naturalWidth,
+              height: image.naturalHeight,
+            });
+          } else {
+            finish(null);
+          }
+        }
+      });
+    });
+
+    Promise.all(loadImageDimensions).then((results) => {
+      if (cancelled) return;
+
+      const newDimensions = {};
+
+      results.forEach((result) => {
+        if (!result) return;
+
+        newDimensions[result.src] = {
+          width: result.width,
+          height: result.height,
+        };
+      });
 
       setDimensions((previous) => ({
         ...previous,
-        ...results,
+        ...newDimensions,
       }));
-
-      setLoadedSources(true);
-    }
-
-    imageItems.forEach((media) => {
-      const image = new Image();
-      const source = resolveImageUrl(media.src);
-
-      image.onload = () => {
-        results[media.src] = {
-          width: image.naturalWidth,
-          height: image.naturalHeight,
-        };
-
-        finishLoading();
-      };
-
-      image.onerror = () => {
-        finishLoading();
-      };
-
-      image.src = source;
-
-      if (image.complete && image.naturalWidth > 0) {
-        results[media.src] = {
-          width: image.naturalWidth,
-          height: image.naturalHeight,
-        };
-        finishLoading();
-      }
     });
 
     return () => {
@@ -172,6 +209,7 @@ function JustifiedCollage({ items = [], onImageClick }) {
     };
   }, [items]);
 
+  // Menggabungkan data gambar dengan dimensi aslinya.
   const images = useMemo(
     () =>
       items.map((media, index) => ({
@@ -183,72 +221,63 @@ function JustifiedCollage({ items = [], onImageClick }) {
     [items, dimensions]
   );
 
-  const rows = useMemo(() => {
-    const gap = containerWidth <= 560 ? 5 : 8;
-    const targetHeight = containerWidth <= 560 ? 125 : 240;
+  const gap = containerWidth <= 560 ? 5 : 8;
 
-    return buildRows(
-      images,
-      containerWidth,
-      gap,
-      targetHeight
-    );
-  }, [images, containerWidth]);
+  const targetHeight =
+    containerWidth <= 560 ? 145 : 230;
+
+  const rows = useMemo(
+    () =>
+      buildRows(
+        images,
+        containerWidth,
+        gap,
+        targetHeight
+      ),
+    [images, containerWidth, gap, targetHeight]
+  );
 
   if (!items.length) return null;
 
   return (
     <div
-      className={`justified-collage ${
-        loadedSources ? "justified-collage-ready" : ""
-      }`}
+      className="justified-collage"
       ref={containerRef}
     >
-      {rows.map((row, rowIndex) => {
-        const gap = containerWidth <= 560 ? 5 : 8;
+      {rows.map((row, rowIndex) => (
+        <div
+          className="justified-collage-row"
+          key={`collage-row-${rowIndex}`}
+          style={{
+            height: `${row.height}px`,
+            gap: `${gap}px`,
+          }}
+        >
+          {row.images.map((media, imageIndex) => (
+            <button
+              type="button"
+              className="justified-collage-item"
+              key={media.id}
+              style={{
+                width: `${media.ratio * row.height}px`,
+              }}
+              onClick={() => onImageClick?.(media)}
+              aria-label={`View ${
+                media.alt || `image ${imageIndex + 1}`
+              } in full size`}
+            >
+              <MediaRenderer media={media} />
 
-        return (
-          <div
-            className={`justified-collage-row ${
-              row.justified
-                ? "justified-collage-row-full"
-                : "justified-collage-row-last"
-            }`}
-            key={`collage-row-${rowIndex}`}
-            style={{
-              height: `${row.height}px`,
-              gap: `${gap}px`,
-            }}
-          >
-            {row.images.map((media, imageIndex) => (
-              <button
-                type="button"
-                className="justified-collage-item"
-                key={media.id}
-                style={{
-                  flexGrow: row.justified ? media.ratio : 0,
-                  flexBasis: row.justified
-                    ? 0
-                    : `${media.ratio * row.height}px`,
-                }}
-                onClick={() => onImageClick?.(media)}
-                aria-label={`View ${
-                  media.alt || `image ${imageIndex + 1}`
-                } in full size`}
+              <span
+                className="justified-collage-zoom"
+                aria-hidden="true"
               >
-                <MediaRenderer media={media} />
-
-                <span
-                  className="justified-collage-zoom"
-                  aria-hidden="true"
-                >
-                  ↗
-                </span>
-              </button>
-            ))}
-          </div>
-        );
-      })}
+                ↗
+              </span>
+            </button>
+          ))}
+        </div>
+      ))}
     </div>
   );
 }

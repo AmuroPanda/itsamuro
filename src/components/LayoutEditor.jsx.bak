@@ -1,0 +1,51 @@
+
+function getDeviceSettings(allSettings, device) {
+  const result = {};
+
+  // Ambil semua pengaturan Desktop sebagai template awal.
+  Object.entries(allSettings || {}).forEach(([key, value]) => {
+    if (!key.startsWith(DEVICE_PREFIX)) {
+      result[key] = { ...(value || {}) };
+    }
+  });
+
+  // Desktop tidak membutuhkan override tambahan.
+  if (device === "desktop") {
+    return result;
+  }
+
+  // Gabungkan override perangkat dengan template Desktop.
+  const prefix = `${DEVICE_PREFIX}${device}__::`;
+
+  Object.entries(allSettings || {}).forEach(([key, value]) => {
+    if (!key.startsWith(prefix)) return;
+
+    const selector = key.slice(prefix.length);
+
+    result[selector] = {
+      ...(result[selector] || {}),
+      ...(value || {}),
+    };
+  });
+
+  return result;
+}
+
+function getDeviceOverride(allSettings, device, selector) {
+  const key = getDeviceKey(device, selector);
+
+  // Mengambil data asli perangkat aktif saja,
+  // bukan data gabungan dengan Desktop.
+  return allSettings[key] || {};
+}
+
+function getEditorDraft(allSettings, device, selector) {
+  const deviceSettings = getDeviceSettings(
+    allSettings,
+    device
+  );
+
+  return {
+    ...(deviceSettings[selector] || {}),
+  };
+}

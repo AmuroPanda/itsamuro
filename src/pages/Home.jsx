@@ -24,10 +24,11 @@ function Home() {
             </p>
 
             <h1 className="hero-title">
-              Ideas into
-              <br />
-              <span className="title-outline">visual</span>{" "}
-              <span className="title-highlight">form.</span>
+              <span className="title-line">Ideas into</span>
+              <span className="title-line">
+                <span className="title-outline">visual</span>{" "}
+                <span className="title-highlight">form.</span>
+              </span>
             </h1>
 
             <div className="hero-bottom">
@@ -58,7 +59,6 @@ function Home() {
         </div>
       </section>
 
-      {/* DECORATIVE FLOWER */}
       <div className="home-flower" aria-hidden="true">
         <div className="home-flower-inner">
           <svg

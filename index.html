@@ -8,8 +8,28 @@
 
     <meta
       name="viewport"
-      content="width=1440, minimum-scale=0.25, maximum-scale=5, user-scalable=yes"
+      content="width=device-width, initial-scale=1.0"
     />
+
+    <script>
+      (function () {
+        const meta = document.querySelector('meta[name="viewport"]');
+
+        function setDesktopViewport() {
+          const isSmallScreen = window.screen.width < 1101;
+
+          meta.setAttribute(
+            "content",
+            isSmallScreen
+              ? "width=1200"
+              : "width=device-width, initial-scale=1.0"
+          );
+        }
+
+        setDesktopViewport();
+        window.addEventListener("orientationchange", setDesktopViewport);
+      })();
+    </script>
 
     <meta name="theme-color" content="#f4f3ef" />
 

@@ -63,7 +63,8 @@
   },
   "body > div > main.home-page > section.home-hero:nth-of-type(1) > div.hero-main:nth-of-type(2) > div.hero-content:nth-of-type(2) > div.hero-bottom > p.hero-description": {
     "marginTop": "326px",
-    "marginLeft": "-99px"
+    "marginLeft": "-99px",
+    "hidden": true
   },
   "body > div > main.home-page > section.home-hero:nth-of-type(1) > div.hero-main:nth-of-type(2)": {
     "marginTop": "0px",
@@ -183,8 +184,8 @@
   },
   "body > div > main.home-page > section.home-intro:nth-of-type(2) > div.intro-content:nth-of-type(2) > h2": {
     "fontSize": "100px",
-    "marginTop": "-25.766669482421875px",
-    "marginLeft": "-497.05006103515626px"
+    "marginTop": "-105.96663818359374px",
+    "marginLeft": "-391.64966259765623px"
   },
   "body > div > main.gallery-page > section.gallery-hero:nth-of-type(1) > p": {
     "hidden": true
@@ -369,6 +370,35 @@
     "hidden": true
   },
   "body > div > main.gallery-page > section.project-grid.project-grid-campaigns:nth-of-type(2) > article.project-card.project-card-carousel:nth-of-type(7) > div.campaign-grid > button.campaign-card > div.campaign-card-info:nth-of-type(2) > span": {
+    "hidden": true
+  },
+  "body > div > main.gallery-page > section.project-grid:nth-of-type(2) > article.project-card.project-card-collage > div.project-card-heading:nth-of-type(1) > h2": {
+    "hidden": true
+  },
+  "body > div > main.gallery-page > section.gallery-hero:nth-of-type(1) > span.gallery-index": {
+    "hidden": true
+  },
+  "body > div > main.gallery-page > section.project-grid:nth-of-type(2) > article.project-card.project-card-shorts-grid:nth-of-type(2) > div.shorts-video-grid:nth-of-type(2) > article.shorts-video-card:nth-of-type(13) > h3": {
+    "hidden": true
+  },
+  "body > div > main.gallery-page > section.project-grid:nth-of-type(2) > article.project-card.project-card-shorts-grid:nth-of-type(2) > div.project-card-heading:nth-of-type(1) > span": {
+    "hidden": true
+  },
+  "body > div > main.gallery-page > section.project-grid:nth-of-type(2) > article.project-card.project-card-youtube-gallery:nth-of-type(1) > div.project-card-heading:nth-of-type(1) > span": {
+    "hidden": true
+  },
+  "body > div > main.gallery-page > section.project-grid:nth-of-type(2) > article.project-card.project-card-youtube-gallery:nth-of-type(1) > div.youtube-video-grid:nth-of-type(2) > article.youtube-video-card:nth-of-type(7) > h3": {
+    "hidden": true
+  },
+  "__layout_device_mobile__::body > div > main.home-page > section.home-intro:nth-of-type(2) > div.intro-content:nth-of-type(2) > h2": {
+    "marginTop": "-115.23330078125px",
+    "marginLeft": "-382.383px"
+  },
+  "__layout_device_tablet__::body > div > main.home-page > section.home-intro:nth-of-type(2) > div.intro-content:nth-of-type(2) > h2": {
+    "marginTop": "-125.71698779296875px",
+    "marginLeft": "-494.9499755859375px"
+  },
+  "body > div > main.gallery-page > section.project-grid:nth-of-type(2) > article.project-card.project-card-shorts-grid:nth-of-type(2) > div.shorts-video-grid:nth-of-type(2) > article.shorts-video-card:nth-of-type(14) > h3": {
     "hidden": true
   }
 }

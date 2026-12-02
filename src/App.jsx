@@ -13,6 +13,9 @@ import About from "./pages/About";
 import Contact from "./pages/Contact";
 import ProjectGallery from "./pages/ProjectGallery";
 
+import "./styles/responsive.css";
+import "./styles/responsive-final.css";
+
 function App() {
   return (
     <>

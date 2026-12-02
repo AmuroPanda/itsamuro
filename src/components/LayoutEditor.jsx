@@ -3,6 +3,15 @@ import { useEffect, useRef, useState } from "react";
 import initialSettings from "../data/layoutSettings.json";
 import "../styles/layout-editor.css";
 
+const DEVICE_PREFIX = "__layout_device_";
+const FLOWER_SELECTOR = ".home-flower";
+
+const devices = [
+  { id: "desktop", label: "DESKTOP" },
+  { id: "tablet", label: "TABLET" },
+  { id: "mobile", label: "MOBILE" },
+];
+
 const fontOptions = [
   { label: "Space Grotesk", value: '"Space Grotesk", Arial, sans-serif' },
   { label: "DM Mono", value: '"DM Mono", monospace' },
@@ -13,16 +22,52 @@ const fontOptions = [
   { label: "System UI", value: "system-ui, sans-serif" },
 ];
 
-const styleProperties = [
-  "fontSize", "fontFamily", "fontWeight", "lineHeight",
-  "letterSpacing", "marginTop", "marginBottom", "marginLeft",
-  "marginRight", "padding", "width", "height", "minWidth",
-  "maxWidth", "minHeight", "maxHeight", "textAlign",
-  "color", "backgroundColor",
-];
+function getDeviceType() {
+  const screenWidth = window.screen?.width || window.innerWidth;
+  const screenHeight = window.screen?.height || window.innerHeight;
+  const shortestSide = Math.min(screenWidth, screenHeight);
+
+  if (shortestSide < 600) return "mobile";
+  if (shortestSide < 1101) return "tablet";
+
+  return "desktop";
+}
+
+function getDeviceKey(device, selector) {
+  if (device === "desktop") return selector;
+
+  return `${DEVICE_PREFIX}${device}__::${selector}`;
+}
+
+function getDeviceSettings(allSettings, device) {
+  const result = {};
+  const prefix = `${DEVICE_PREFIX}${device}__::`;
+
+  Object.entries(allSettings || {}).forEach(([key, value]) => {
+    if (key.startsWith(DEVICE_PREFIX)) {
+      if (key.startsWith(prefix)) {
+        result[key.slice(prefix.length)] = value;
+      }
+
+      return;
+    }
+
+    result[key] = value;
+  });
+
+  return result;
+}
+
+function getDeviceOverride(allSettings, device, selector) {
+  const key = getDeviceKey(device, selector);
+
+  return allSettings[key] || {};
+}
 
 function createSelector(element) {
-  if (element.id) return `#${CSS.escape(element.id)}`;
+  if (element.id) {
+    return `#${CSS.escape(element.id)}`;
+  }
 
   const parts = [];
   let current = element;
@@ -62,11 +107,18 @@ function createSelector(element) {
 }
 
 function getTextNodes(element) {
-  const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+  const walker = document.createTreeWalker(
+    element,
+    NodeFilter.SHOW_TEXT
+  );
+
   const nodes = [];
   let node;
 
-  while ((node = walker.nextNode())) nodes.push(node);
+  while ((node = walker.nextNode())) {
+    nodes.push(node);
+  }
+
   return nodes;
 }
 
@@ -85,6 +137,7 @@ function splitTextByWeights(text, nodes) {
   }
 
   const words = text.match(/\S+\s*/g) || [];
+
   const totalWeight = contentIndexes.reduce(
     (total, item) => total + item.weight,
     0
@@ -103,9 +156,14 @@ function splitTextByWeights(text, nodes) {
     const targetIndex =
       index === contentIndexes.length - 1
         ? words.length
-        : Math.round((accumulatedWeight / totalWeight) * words.length);
+        : Math.round(
+            (accumulatedWeight / totalWeight) * words.length
+          );
 
-    result[item.index] = words.slice(wordIndex, targetIndex).join("");
+    result[item.index] = words
+      .slice(wordIndex, targetIndex)
+      .join("");
+
     wordIndex = targetIndex;
   });
 
@@ -115,38 +173,53 @@ function splitTextByWeights(text, nodes) {
 function getComputedValues(element) {
   const style = window.getComputedStyle(element);
 
+  const translateValues =
+    (element.style.translate || "0px 0px").match(
+      /-?\d+(?:\.\d+)?/g
+    ) || [];
+
   return {
     fontSize: style.fontSize,
     fontFamily: style.fontFamily,
     fontWeight: style.fontWeight,
     lineHeight: style.lineHeight,
     letterSpacing: style.letterSpacing,
+
     marginTop: style.marginTop,
     marginBottom: style.marginBottom,
     marginLeft: style.marginLeft,
     marginRight: style.marginRight,
+
     padding: style.padding,
+
     width: style.width,
     height: style.height,
     minWidth: style.minWidth,
     maxWidth: style.maxWidth,
     minHeight: style.minHeight,
     maxHeight: style.maxHeight,
+
     textAlign: style.textAlign,
     color: style.color,
     backgroundColor: style.backgroundColor,
+
+    translateX: `${Number(translateValues[0]) || 0}px`,
+    translateY: `${Number(translateValues[1]) || 0}px`,
   };
 }
 
 function numericValue(value) {
   if (value === undefined || value === null) return "";
+
   const parsed = parseFloat(value);
+
   return Number.isFinite(parsed) ? parsed : "";
 }
 
 function getElementLabel(selector) {
   try {
     const element = document.querySelector(selector);
+
     if (!element) return selector;
 
     const className =
@@ -167,13 +240,19 @@ function getElementLabel(selector) {
 function LayoutEditor() {
   const [isOpen, setIsOpen] = useState(false);
   const [moveMode, setMoveMode] = useState(false);
+
   const [selectedElement, setSelectedElement] = useState(null);
   const [selector, setSelector] = useState("");
+
+  const [activeDevice, setActiveDevice] = useState(getDeviceType);
   const [settings, setSettings] = useState(initialSettings);
+
   const [draft, setDraft] = useState({});
   const [computed, setComputed] = useState({});
+
   const [undoStack, setUndoStack] = useState([]);
   const [redoStack, setRedoStack] = useState([]);
+
   const [status, setStatus] = useState("");
   const [widgetPosition, setWidgetPosition] = useState(null);
   const [toggleScale, setToggleScale] = useState(1);
@@ -183,28 +262,79 @@ function LayoutEditor() {
   const dragRef = useRef(null);
   const widgetRef = useRef(null);
 
-  const hiddenElements = Object.entries(settings).filter(
+  const activeSettings = getDeviceSettings(
+    settings,
+    activeDevice
+  );
+
+  const hiddenElements = Object.entries(activeSettings).filter(
     ([, value]) => value?.hidden === true
+  );
+
+  const flowerElement =
+    document.querySelector(FLOWER_SELECTOR);
+
+  const flowerComputed = flowerElement
+    ? getComputedValues(flowerElement)
+    : {};
+
+  const flowerDraft = getDeviceOverride(
+    settings,
+    activeDevice,
+    FLOWER_SELECTOR
   );
 
   useEffect(() => {
     window.dispatchEvent(
-      new CustomEvent("layout-editor-settings", { detail: settings })
+      new CustomEvent("layout-editor-settings", {
+        detail: {
+          settings,
+          previewDevice: isOpen ? activeDevice : null,
+        },
+      })
     );
-  }, [settings]);
+  }, [settings, activeDevice, isOpen]);
 
-  function updateSettings(nextSettings, message = "Perubahan belum disimpan.") {
-    setUndoStack((previous) => [...previous, settings]);
+  function updateSettings(
+    nextSettings,
+    message = "Perubahan belum disimpan."
+  ) {
+    setUndoStack((previous) => [
+      ...previous,
+      settings,
+    ]);
+
     setRedoStack([]);
     setSettings(nextSettings);
-    setDraft(selector ? nextSettings[selector] || {} : {});
+
+    if (selector) {
+      setDraft(
+        getDeviceSettings(nextSettings, activeDevice)[selector] || {}
+      );
+    }
+
     setStatus(message);
   }
 
-  function updateStyle(property, value) {
-    if (!selector) return;
+  function updateSelectorStyle(
+    targetSelector,
+    property,
+    value
+  ) {
+    if (!targetSelector) return;
 
-    const nextDraft = { ...draft };
+    const key = getDeviceKey(
+      activeDevice,
+      targetSelector
+    );
+
+    const current = getDeviceOverride(
+      settings,
+      activeDevice,
+      targetSelector
+    );
+
+    const nextDraft = { ...current };
 
     if (value === "" || value === undefined) {
       delete nextDraft[property];
@@ -214,56 +344,121 @@ function LayoutEditor() {
 
     updateSettings({
       ...settings,
-      [selector]: nextDraft,
+      [key]: nextDraft,
     });
+  }
+
+  function updateStyle(property, value) {
+    if (!selector) return;
+
+    updateSelectorStyle(selector, property, value);
   }
 
   function updateText(value) {
     if (!selector || !selectedElement) return;
 
     const nodes = getTextNodes(selectedElement);
-    const nextDraft = { ...draft, textContent: value };
+
+    const currentSettings = getDeviceOverride(
+      settings,
+      activeDevice,
+      selector
+    );
+
+    const nextDraft = {
+      ...currentSettings,
+      textContent: value,
+    };
 
     if (nodes.length) {
-      nextDraft.textParts = splitTextByWeights(value, nodes);
+      nextDraft.textParts = splitTextByWeights(
+        value,
+        nodes
+      );
     } else {
       delete nextDraft.textParts;
     }
 
+    const key = getDeviceKey(activeDevice, selector);
+
     updateSettings({
       ...settings,
-      [selector]: nextDraft,
+      [key]: nextDraft,
     });
   }
 
   function selectElement(element) {
-    if (!element || element.closest(".layout-editor-root")) return;
+    if (!element || element.closest(".layout-editor-root")) {
+      return;
+    }
 
     const nextSelector = createSelector(element);
 
-    selectedElement?.removeAttribute("data-layout-editor-selected");
-    element.setAttribute("data-layout-editor-selected", "true");
+    selectedElement?.removeAttribute(
+      "data-layout-editor-selected"
+    );
+
+    element.setAttribute(
+      "data-layout-editor-selected",
+      "true"
+    );
 
     setSelectedElement(element);
     setSelector(nextSelector);
-    setDraft(settings[nextSelector] || {});
+
+    setDraft(
+      getDeviceSettings(settings, activeDevice)[nextSelector] || {}
+    );
+
     setComputed(getComputedValues(element));
     setStatus("Elemen berhasil dipilih.");
   }
 
+  function changeDevice(device) {
+    setActiveDevice(device);
+    setMoveMode(false);
+
+    if (selectedElement && selector) {
+      setDraft(
+        getDeviceSettings(settings, device)[selector] || {}
+      );
+
+      setComputed(getComputedValues(selectedElement));
+    }
+
+    setStatus(
+      `Mode pengeditan: ${device.toUpperCase()}.`
+    );
+  }
+
   function restoreHiddenElement(hiddenSelector) {
-    const nextSettings = { ...settings };
-    const nextDraft = { ...nextSettings[hiddenSelector] };
+    const key = getDeviceKey(
+      activeDevice,
+      hiddenSelector
+    );
+
+    const current = getDeviceOverride(
+      settings,
+      activeDevice,
+      hiddenSelector
+    );
+
+    const nextDraft = { ...current };
 
     delete nextDraft.hidden;
 
+    const nextSettings = { ...settings };
+
     if (Object.keys(nextDraft).length) {
-      nextSettings[hiddenSelector] = nextDraft;
+      nextSettings[key] = nextDraft;
     } else {
-      delete nextSettings[hiddenSelector];
+      delete nextSettings[key];
     }
 
-    updateSettings(nextSettings, "Elemen berhasil ditampilkan kembali.");
+    updateSettings(
+      nextSettings,
+      "Elemen berhasil ditampilkan kembali."
+    );
 
     if (selector === hiddenSelector) {
       setDraft(nextDraft);
@@ -273,20 +468,34 @@ function LayoutEditor() {
   function hideSelectedElement() {
     if (!selector) return;
 
-    const nextDraft = { ...draft, hidden: true };
+    const current = getDeviceOverride(
+      settings,
+      activeDevice,
+      selector
+    );
+
+    const key = getDeviceKey(activeDevice, selector);
+
+    const nextDraft = {
+      ...current,
+      hidden: true,
+    };
 
     updateSettings(
-      { ...settings, [selector]: nextDraft },
+      {
+        ...settings,
+        [key]: nextDraft,
+      },
       "Elemen disembunyikan. Perubahan belum disimpan."
     );
 
     setDraft(nextDraft);
-    setStatus("Elemen disembunyikan. Gunakan daftar Hidden Elements untuk menampilkannya kembali.");
   }
 
   function showSelectedElement() {
-    if (!selector) return;
-    restoreHiddenElement(selector);
+    if (selector) {
+      restoreHiddenElement(selector);
+    }
   }
 
   useEffect(() => {
@@ -298,8 +507,11 @@ function LayoutEditor() {
           ? event.target
           : event.target?.parentElement;
 
-      // Abaikan seluruh area Layout Editor, termasuk tombol CLOSE EDITOR.
-      if (!target || target.closest(".layout-editor-root")) return;
+      if (!target) return;
+
+      if (target.closest(".layout-editor-root")) {
+        return;
+      }
 
       let element = target;
 
@@ -311,26 +523,46 @@ function LayoutEditor() {
         !element ||
         element === document.body ||
         element === document.documentElement
-      ) return;
+      ) {
+        return;
+      }
 
       event.preventDefault();
       event.stopPropagation();
+
       selectElement(element);
     }
 
-    document.addEventListener("click", handleClick, true);
+    document.addEventListener(
+      "click",
+      handleClick,
+      true
+    );
 
     return () => {
-      document.removeEventListener("click", handleClick, true);
+      document.removeEventListener(
+        "click",
+        handleClick,
+        true
+      );
     };
-  }, [isOpen, selectedElement, settings]);
+  }, [
+    isOpen,
+    selectedElement,
+    settings,
+    activeDevice,
+  ]);
 
-  // Flow Move: perpindahan disimpan sebagai margin agar mengikuti alur dokumen.
   useEffect(() => {
-    if (!moveMode || !selectedElement || !isOpen) return;
+    if (!moveMode || !selectedElement || !isOpen) {
+      return;
+    }
 
     function handlePointerDown(event) {
-      if (panelRef.current?.contains(event.target)) return;
+      if (panelRef.current?.contains(event.target)) {
+        return;
+      }
+
       if (event.button !== 0) return;
 
       const target =
@@ -338,7 +570,9 @@ function LayoutEditor() {
           ? event.target
           : event.target?.parentElement;
 
-      if (!target || !selectedElement.contains(target)) return;
+      if (!target || !selectedElement.contains(target)) {
+        return;
+      }
 
       const translateValues =
         (selectedElement.style.translate || "0px 0px").match(
@@ -348,15 +582,22 @@ function LayoutEditor() {
       dragRef.current = {
         startX: event.clientX,
         startY: event.clientY,
+
         baseX: Number(translateValues[0]) || 0,
         baseY: Number(translateValues[1]) || 0,
+
         currentX: Number(translateValues[0]) || 0,
         currentY: Number(translateValues[1]) || 0,
+
         moved: false,
         originalTranslate: selectedElement.style.translate,
       };
 
-      selectedElement.setAttribute("data-layout-editor-moving", "true");
+      selectedElement.setAttribute(
+        "data-layout-editor-moving",
+        "true"
+      );
+
       event.preventDefault();
     }
 
@@ -364,6 +605,7 @@ function LayoutEditor() {
       if (!dragRef.current) return;
 
       const drag = dragRef.current;
+
       const deltaX = event.clientX - drag.startX;
       const deltaY = event.clientY - drag.startY;
 
@@ -384,97 +626,194 @@ function LayoutEditor() {
       const drag = dragRef.current;
       dragRef.current = null;
 
-      selectedElement.removeAttribute("data-layout-editor-moving");
+      selectedElement.removeAttribute(
+        "data-layout-editor-moving"
+      );
 
       if (!drag.moved) {
-        selectedElement.style.translate = drag.originalTranslate || "";
+        selectedElement.style.translate =
+          drag.originalTranslate || "";
+
         return;
       }
 
-      const currentStyle = window.getComputedStyle(selectedElement);
-      const marginTop = parseFloat(currentStyle.marginTop) || 0;
-      const marginLeft = parseFloat(currentStyle.marginLeft) || 0;
+      const currentStyle =
+        window.getComputedStyle(selectedElement);
 
-      const nextMarginTop = marginTop + drag.currentY;
-      const nextMarginLeft = marginLeft + drag.currentX;
+      const marginTop =
+        parseFloat(currentStyle.marginTop) || 0;
 
-      selectedElement.style.translate = "";
+      const marginLeft =
+        parseFloat(currentStyle.marginLeft) || 0;
+
+      const current = getDeviceOverride(
+        settings,
+        activeDevice,
+        selector
+      );
 
       const nextDraft = {
-        ...draft,
-        marginTop: `${nextMarginTop}px`,
-        marginLeft: `${nextMarginLeft}px`,
+        ...current,
+        marginTop: `${marginTop + drag.currentY}px`,
+        marginLeft: `${marginLeft + drag.currentX}px`,
       };
 
       delete nextDraft.translateX;
       delete nextDraft.translateY;
 
-      setUndoStack((previous) => [...previous, settings]);
+      selectedElement.style.translate = "";
+
+      const key = getDeviceKey(
+        activeDevice,
+        selector
+      );
+
+      setUndoStack((previous) => [
+        ...previous,
+        settings,
+      ]);
+
       setRedoStack([]);
       setDraft(nextDraft);
+
       setSettings((previous) => ({
         ...previous,
-        [selector]: nextDraft,
+        [key]: nextDraft,
       }));
+
       setComputed(getComputedValues(selectedElement));
-      setStatus("Posisi elemen diperbarui. Simpan perubahan.");
+
+      setStatus(
+        "Posisi elemen diperbarui. Simpan perubahan."
+      );
     }
 
-    document.addEventListener("pointerdown", handlePointerDown, true);
-    window.addEventListener("pointermove", handlePointerMove);
-    window.addEventListener("pointerup", handlePointerUp);
+    document.addEventListener(
+      "pointerdown",
+      handlePointerDown,
+      true
+    );
+
+    window.addEventListener(
+      "pointermove",
+      handlePointerMove
+    );
+
+    window.addEventListener(
+      "pointerup",
+      handlePointerUp
+    );
 
     return () => {
-      document.removeEventListener("pointerdown", handlePointerDown, true);
-      window.removeEventListener("pointermove", handlePointerMove);
-      window.removeEventListener("pointerup", handlePointerUp);
+      document.removeEventListener(
+        "pointerdown",
+        handlePointerDown,
+        true
+      );
+
+      window.removeEventListener(
+        "pointermove",
+        handlePointerMove
+      );
+
+      window.removeEventListener(
+        "pointerup",
+        handlePointerUp
+      );
 
       if (dragRef.current) {
         selectedElement.style.translate =
           dragRef.current.originalTranslate || "";
       }
 
-      selectedElement.removeAttribute("data-layout-editor-moving");
+      selectedElement.removeAttribute(
+        "data-layout-editor-moving"
+      );
+
       dragRef.current = null;
     };
-  }, [moveMode, selectedElement, selector, draft, settings, isOpen]);
+  }, [
+    moveMode,
+    selectedElement,
+    selector,
+    draft,
+    settings,
+    isOpen,
+    activeDevice,
+  ]);
 
-  // Memindahkan seluruh widget dengan menarik header atau pegangan tombol.
   useEffect(() => {
     function handlePointerMove(event) {
-      if (!widgetRef.current || !dragRef.current?.widget) return;
+      if (
+        !widgetRef.current ||
+        !dragRef.current?.widget
+      ) {
+        return;
+      }
 
       const drag = dragRef.current;
+
       const x = Math.max(
         0,
-        Math.min(window.innerWidth - 80, drag.left + event.clientX - drag.startX)
+        Math.min(
+          window.innerWidth - 80,
+          drag.left + event.clientX - drag.startX
+        )
       );
+
       const y = Math.max(
         0,
-        Math.min(window.innerHeight - 50, drag.top + event.clientY - drag.startY)
+        Math.min(
+          window.innerHeight - 50,
+          drag.top + event.clientY - drag.startY
+        )
       );
 
       setWidgetPosition({ x, y });
     }
 
     function handlePointerUp() {
-      if (dragRef.current?.widget) dragRef.current = null;
+      if (dragRef.current?.widget) {
+        dragRef.current = null;
+      }
     }
 
-    window.addEventListener("pointermove", handlePointerMove);
-    window.addEventListener("pointerup", handlePointerUp);
+    window.addEventListener(
+      "pointermove",
+      handlePointerMove
+    );
+
+    window.addEventListener(
+      "pointerup",
+      handlePointerUp
+    );
 
     return () => {
-      window.removeEventListener("pointermove", handlePointerMove);
-      window.removeEventListener("pointerup", handlePointerUp);
+      window.removeEventListener(
+        "pointermove",
+        handlePointerMove
+      );
+
+      window.removeEventListener(
+        "pointerup",
+        handlePointerUp
+      );
     };
   }, []);
 
   function startWidgetDrag(event) {
     if (event.button !== 0) return;
-    if (event.target.closest("button:not(.layout-editor-drag-handle)")) return;
 
-    const rect = widgetRef.current.getBoundingClientRect();
+    if (
+      event.target.closest(
+        "button:not(.layout-editor-drag-handle)"
+      )
+    ) {
+      return;
+    }
+
+    const rect =
+      widgetRef.current.getBoundingClientRect();
 
     dragRef.current = {
       widget: true,
@@ -490,24 +829,46 @@ function LayoutEditor() {
   function undo() {
     if (!undoStack.length) return;
 
-    const previous = undoStack[undoStack.length - 1];
+    const previous =
+      undoStack[undoStack.length - 1];
 
-    setRedoStack((stack) => [...stack, settings]);
+    setRedoStack((stack) => [
+      ...stack,
+      settings,
+    ]);
+
     setUndoStack((stack) => stack.slice(0, -1));
     setSettings(previous);
-    setDraft(selector ? previous[selector] || {} : {});
+
+    setDraft(
+      selector
+        ? getDeviceSettings(previous, activeDevice)[selector] || {}
+        : {}
+    );
+
     setStatus("Undo berhasil.");
   }
 
   function redo() {
     if (!redoStack.length) return;
 
-    const next = redoStack[redoStack.length - 1];
+    const next =
+      redoStack[redoStack.length - 1];
 
-    setUndoStack((stack) => [...stack, settings]);
+    setUndoStack((stack) => [
+      ...stack,
+      settings,
+    ]);
+
     setRedoStack((stack) => stack.slice(0, -1));
     setSettings(next);
-    setDraft(selector ? next[selector] || {} : {});
+
+    setDraft(
+      selector
+        ? getDeviceSettings(next, activeDevice)[selector] || {}
+        : {}
+    );
+
     setStatus("Redo berhasil.");
   }
 
@@ -515,10 +876,20 @@ function LayoutEditor() {
     if (!selector) return;
 
     const next = { ...settings };
-    delete next[selector];
 
-    updateSettings(next, "Pengaturan elemen direset.");
-    selectedElement?.removeAttribute("data-layout-editor-selected");
+    delete next[
+      getDeviceKey(activeDevice, selector)
+    ];
+
+    updateSettings(
+      next,
+      "Pengaturan elemen pada perangkat ini direset."
+    );
+
+    selectedElement?.removeAttribute(
+      "data-layout-editor-selected"
+    );
+
     setSelectedElement(null);
     setSelector("");
     setDraft({});
@@ -526,38 +897,92 @@ function LayoutEditor() {
   }
 
   function resetAll() {
-    updateSettings({}, "Semua pengaturan direset.");
-    selectedElement?.removeAttribute("data-layout-editor-selected");
+    const next = { ...settings };
+
+    if (activeDevice === "desktop") {
+      Object.keys(next).forEach((key) => {
+        if (!key.startsWith(DEVICE_PREFIX)) {
+          delete next[key];
+        }
+      });
+    } else {
+      const prefix =
+        `${DEVICE_PREFIX}${activeDevice}__::`;
+
+      Object.keys(next).forEach((key) => {
+        if (key.startsWith(prefix)) {
+          delete next[key];
+        }
+      });
+    }
+
+    updateSettings(
+      next,
+      `Pengaturan ${activeDevice} direset.`
+    );
+
+    selectedElement?.removeAttribute(
+      "data-layout-editor-selected"
+    );
+
     setSelectedElement(null);
     setSelector("");
     setDraft({});
     setMoveMode(false);
   }
 
+  function resetFlower() {
+    const next = { ...settings };
+
+    delete next[
+      getDeviceKey(activeDevice, FLOWER_SELECTOR)
+    ];
+
+    updateSettings(
+      next,
+      "Pengaturan bunga berhasil direset."
+    );
+  }
+
   async function saveSettings() {
     try {
       setStatus("Menyimpan pengaturan...");
 
-      const response = await fetch("/__layout-editor/save", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(settings),
-      });
+      const response = await fetch(
+        "/__layout-editor/save",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(settings),
+        }
+      );
 
       const result = await response.json();
 
       if (!response.ok || !result.success) {
-        throw new Error(result.message || "Gagal menyimpan.");
+        throw new Error(
+          result.message || "Gagal menyimpan."
+        );
       }
 
-      setStatus("Berhasil disimpan ke layoutSettings.json.");
+      setStatus(
+        "Berhasil disimpan ke layoutSettings.json."
+      );
     } catch (error) {
-      setStatus(error.message || "Terjadi kesalahan saat menyimpan.");
+      setStatus(
+        error.message ||
+          "Terjadi kesalahan saat menyimpan."
+      );
     }
   }
 
   function closeEditor() {
-    selectedElement?.removeAttribute("data-layout-editor-selected");
+    selectedElement?.removeAttribute(
+      "data-layout-editor-selected"
+    );
+
     setSelectedElement(null);
     setSelector("");
     setMoveMode(false);
@@ -565,12 +990,22 @@ function LayoutEditor() {
     setStatus("");
   }
 
-  function numberField(label, property, unit = "px", step = "1") {
-    const value = draft[property] ?? computed[property];
+  function numberField(
+    label,
+    property,
+    unit = "px",
+    step = "1"
+  ) {
+    const value =
+      draft[property] ?? computed[property];
 
     return (
-      <label className="layout-editor-field" key={property}>
+      <label
+        className="layout-editor-field"
+        key={property}
+      >
         <span>{label}</span>
+
         <div className="layout-editor-input-wrap">
           <input
             type="number"
@@ -578,27 +1013,84 @@ function LayoutEditor() {
             value={numericValue(value)}
             onChange={(event) => {
               const inputValue = event.target.value;
+
               updateStyle(
                 property,
-                inputValue === "" ? "" : `${inputValue}${unit}`
+                inputValue === ""
+                  ? ""
+                  : `${inputValue}${unit}`
               );
             }}
           />
+
           <small>{unit || "—"}</small>
         </div>
       </label>
     );
   }
 
-  function textField(label, property, placeholder = "") {
+  function flowerNumberField(
+    label,
+    property,
+    unit = "px",
+    step = "1"
+  ) {
+    const value =
+      flowerDraft[property] ??
+      flowerComputed[property];
+
     return (
-      <label className="layout-editor-field" key={property}>
+      <label
+        className="layout-editor-field"
+        key={`flower-${property}`}
+      >
         <span>{label}</span>
+
+        <div className="layout-editor-input-wrap">
+          <input
+            type="number"
+            step={step}
+            value={numericValue(value)}
+            onChange={(event) => {
+              const inputValue = event.target.value;
+
+              updateSelectorStyle(
+                FLOWER_SELECTOR,
+                property,
+                inputValue === ""
+                  ? ""
+                  : unit
+                    ? `${inputValue}${unit}`
+                    : inputValue
+              );
+            }}
+          />
+
+          <small>{unit || "px"}</small>
+        </div>
+      </label>
+    );
+  }
+
+  function textField(
+    label,
+    property,
+    placeholder = ""
+  ) {
+    return (
+      <label
+        className="layout-editor-field"
+        key={property}
+      >
+        <span>{label}</span>
+
         <input
           type="text"
           value={draft[property] ?? ""}
           placeholder={placeholder}
-          onChange={(event) => updateStyle(property, event.target.value)}
+          onChange={(event) =>
+            updateStyle(property, event.target.value)
+          }
         />
       </label>
     );
@@ -606,16 +1098,25 @@ function LayoutEditor() {
 
   const currentText = selectedElement
     ? draft.textContent ??
-      selectedElement.textContent.replace(/\s+/g, " ").trim()
+      selectedElement.textContent
+        .replace(/\s+/g, " ")
+        .trim()
     : "";
 
   const canEditText =
     selectedElement &&
-    (getTextNodes(selectedElement).length > 0 ||
-      selectedElement.children.length === 0);
+    (
+      getTextNodes(selectedElement).length > 0 ||
+      selectedElement.children.length === 0
+    );
 
   const widgetStyle = widgetPosition
-    ? { left: `${widgetPosition.x}px`, top: `${widgetPosition.y}px`, right: "auto", bottom: "auto" }
+    ? {
+        left: `${widgetPosition.x}px`,
+        top: `${widgetPosition.y}px`,
+        right: "auto",
+        bottom: "auto",
+      }
     : {};
 
   const toggleStyle = {
@@ -639,22 +1140,39 @@ function LayoutEditor() {
           onClick={() => setIsOpen(true)}
         >
           <span className="layout-editor-indicator" />
+
           EDIT LAYOUT
-          <span className="layout-editor-drag-handle" title="Tarik untuk memindahkan">↕</span>
+
+          <span
+            className="layout-editor-drag-handle"
+            title="Tarik untuk memindahkan"
+          >
+            ↕
+          </span>
         </button>
       ) : (
         <>
-          <div className="layout-editor-panel" ref={panelRef}>
+          <div
+            className="layout-editor-panel"
+            ref={panelRef}
+          >
             <header
               className="layout-editor-header"
               onPointerDown={startWidgetDrag}
               title="Tarik header untuk memindahkan panel"
             >
               <div>
-                <span className="layout-editor-eyebrow">ITSAMURO / DEVELOPMENT</span>
+                <span className="layout-editor-eyebrow">
+                  ITSAMURO / DEVELOPMENT
+                </span>
+
                 <h2>Layout Editor</h2>
-                <small className="layout-editor-drag-hint">DRAG HEADER TO MOVE</small>
+
+                <small className="layout-editor-drag-hint">
+                  DRAG HEADER TO MOVE
+                </small>
               </div>
+
               <button
                 type="button"
                 className="layout-editor-close"
@@ -666,48 +1184,170 @@ function LayoutEditor() {
             </header>
 
             <p className="layout-editor-instruction">
-              Klik elemen website untuk memilihnya.
+              Pilih perangkat yang ingin kamu atur.
+              Perubahan hanya berlaku pada perangkat tersebut.
             </p>
+
+            <section className="layout-editor-section">
+              <h3>DEVICE SETTINGS</h3>
+
+              <div
+                className="layout-editor-device-tabs"
+                style={{
+                  display: "grid",
+                  gridTemplateColumns:
+                    "repeat(3, minmax(0, 1fr))",
+                  gap: "6px",
+                }}
+              >
+                {devices.map((device) => (
+                  <button
+                    type="button"
+                    key={device.id}
+                    className={
+                      activeDevice === device.id
+                        ? "active"
+                        : ""
+                    }
+                    style={{
+                      padding: "10px 6px",
+                      border: "1px solid #777",
+                      background:
+                        activeDevice === device.id
+                          ? "#171717"
+                          : "transparent",
+                      color:
+                        activeDevice === device.id
+                          ? "#ffffff"
+                          : "inherit",
+                      cursor: "pointer",
+                      fontSize: "10px",
+                      fontWeight: 700,
+                    }}
+                    onClick={() =>
+                      changeDevice(device.id)
+                    }
+                  >
+                    {device.label}
+                  </button>
+                ))}
+              </div>
+
+              <p className="layout-editor-help">
+                Sedang mengedit:{" "}
+                <strong>
+                  {activeDevice.toUpperCase()}
+                </strong>
+                . Pengaturan perangkat lain tidak akan tertimpa.
+              </p>
+            </section>
 
             <section className="layout-editor-selection">
               <span>SELECTED ELEMENT</span>
+
               <strong>
-                {selectedElement ? selectedElement.tagName.toLowerCase() : "Belum ada elemen"}
+                {selectedElement
+                  ? selectedElement.tagName.toLowerCase()
+                  : "Belum ada elemen"}
               </strong>
+
               {selector && <code>{selector}</code>}
+            </section>
+
+            <section className="layout-editor-section">
+              <h3>Homepage Flower</h3>
+
+              <p className="layout-editor-help">
+                Atur posisi dan ukuran bunga homepage khusus
+                untuk mode perangkat yang sedang dipilih.
+              </p>
+
+              {flowerElement ? (
+                <>
+                  {flowerNumberField(
+                    "Horizontal offset",
+                    "translateX",
+                    ""
+                  )}
+
+                  {flowerNumberField(
+                    "Vertical offset",
+                    "translateY",
+                    ""
+                  )}
+
+                  {flowerNumberField(
+                    "Width",
+                    "width"
+                  )}
+
+                  {flowerNumberField(
+                    "Height",
+                    "height"
+                  )}
+
+                  <button
+                    type="button"
+                    className="layout-editor-move-button"
+                    onClick={resetFlower}
+                  >
+                    RESET FLOWER
+                  </button>
+                </>
+              ) : (
+                <p className="layout-editor-help">
+                  Elemen .home-flower tidak ditemukan pada halaman ini.
+                  Buka Homepage untuk mengaturnya.
+                </p>
+              )}
             </section>
 
             {selectedElement && (
               <>
                 <section className="layout-editor-section">
                   <h3>Element Visibility</h3>
+
                   <button
                     type="button"
                     className={`layout-editor-visibility-button ${
                       draft.hidden ? "is-hidden" : ""
                     }`}
-                    onClick={draft.hidden ? showSelectedElement : hideSelectedElement}
+                    onClick={
+                      draft.hidden
+                        ? showSelectedElement
+                        : hideSelectedElement
+                    }
                   >
-                    {draft.hidden ? "SHOW ELEMENT" : "HIDE ELEMENT"}
+                    {draft.hidden
+                      ? "SHOW ELEMENT"
+                      : "HIDE ELEMENT"}
                   </button>
+
                   <p className="layout-editor-help">
-                    Elemen disembunyikan tanpa menghapus kode. Elemen lain akan menyesuaikan ruangnya.
+                    Pengaturan visibility hanya berlaku
+                    untuk perangkat yang dipilih.
                   </p>
                 </section>
 
                 {canEditText && (
                   <section className="layout-editor-section">
                     <h3>Text Content</h3>
+
                     <label className="layout-editor-field layout-editor-field-column">
                       <span>Isi teks lengkap</span>
+
                       <textarea
                         rows="4"
                         value={currentText}
-                        onChange={(event) => updateText(event.target.value)}
+                        onChange={(event) =>
+                          updateText(event.target.value)
+                        }
                       />
                     </label>
+
                     <p className="layout-editor-help">
-                      Teks dalam elemen yang memiliki format bertingkat akan diedit sebagai satu kesatuan.
+                      Teks dalam elemen dengan format bertingkat
+                      akan diedit sebagai satu kesatuan.
                     </p>
                   </section>
                 )}
@@ -717,22 +1357,40 @@ function LayoutEditor() {
 
                   <label className="layout-editor-field">
                     <span>Font family</span>
+
                     <select
                       value={draft.fontFamily || ""}
-                      onChange={(event) => updateStyle("fontFamily", event.target.value)}
+                      onChange={(event) =>
+                        updateStyle(
+                          "fontFamily",
+                          event.target.value
+                        )
+                      }
                     >
                       <option value="">Default</option>
+
                       {fontOptions.map((font) => (
-                        <option key={font.label} value={font.value}>{font.label}</option>
+                        <option
+                          key={font.label}
+                          value={font.value}
+                        >
+                          {font.label}
+                        </option>
                       ))}
                     </select>
                   </label>
 
                   <label className="layout-editor-field">
                     <span>Font weight</span>
+
                     <select
                       value={draft.fontWeight || ""}
-                      onChange={(event) => updateStyle("fontWeight", event.target.value)}
+                      onChange={(event) =>
+                        updateStyle(
+                          "fontWeight",
+                          event.target.value
+                        )
+                      }
                     >
                       <option value="">Default</option>
                       <option value="300">Light</option>
@@ -745,14 +1403,32 @@ function LayoutEditor() {
                   </label>
 
                   {numberField("Font size", "fontSize")}
-                  {numberField("Line height", "lineHeight", "", "0.05")}
-                  {numberField("Letter spacing", "letterSpacing", "px", "0.1")}
+
+                  {numberField(
+                    "Line height",
+                    "lineHeight",
+                    "",
+                    "0.05"
+                  )}
+
+                  {numberField(
+                    "Letter spacing",
+                    "letterSpacing",
+                    "px",
+                    "0.1"
+                  )}
 
                   <label className="layout-editor-field">
                     <span>Text alignment</span>
+
                     <select
                       value={draft.textAlign || ""}
-                      onChange={(event) => updateStyle("textAlign", event.target.value)}
+                      onChange={(event) =>
+                        updateStyle(
+                          "textAlign",
+                          event.target.value
+                        )
+                      }
                     >
                       <option value="">Default</option>
                       <option value="left">Left</option>
@@ -765,16 +1441,26 @@ function LayoutEditor() {
 
                 <section className="layout-editor-section">
                   <h3>Position & Size</h3>
+
                   <button
                     type="button"
-                    className={`layout-editor-move-button ${moveMode ? "active" : ""}`}
-                    onClick={() => setMoveMode((value) => !value)}
+                    className={`layout-editor-move-button ${
+                      moveMode ? "active" : ""
+                    }`}
+                    onClick={() =>
+                      setMoveMode((value) => !value)
+                    }
                   >
-                    {moveMode ? "FLOW MOVE: ON" : "FLOW MOVE: OFF"}
+                    {moveMode
+                      ? "FLOW MOVE: ON"
+                      : "FLOW MOVE: OFF"}
                   </button>
+
                   <p className="layout-editor-help">
-                    Aktifkan Flow Move, lalu tarik elemen yang dipilih. Perubahan posisi disimpan melalui margin.
+                    Aktifkan Flow Move, lalu tarik elemen
+                    yang dipilih.
                   </p>
+
                   {numberField("Width", "width")}
                   {numberField("Height", "height")}
                   {numberField("Min width", "minWidth")}
@@ -785,6 +1471,7 @@ function LayoutEditor() {
 
                 <section className="layout-editor-section">
                   <h3>Spacing</h3>
+
                   {numberField("Margin top", "marginTop")}
                   {numberField("Margin bottom", "marginBottom")}
                   {numberField("Margin left", "marginLeft")}
@@ -794,13 +1481,34 @@ function LayoutEditor() {
 
                 <section className="layout-editor-section">
                   <h3>Appearance</h3>
-                  {textField("Text color", "color", "#111111")}
-                  {textField("Background", "backgroundColor", "#00ff00")}
+
+                  {textField(
+                    "Text color",
+                    "color",
+                    "#111111"
+                  )}
+
+                  {textField(
+                    "Background",
+                    "backgroundColor",
+                    "#00ff00"
+                  )}
                 </section>
 
                 <div className="layout-editor-actions">
-                  <button type="button" onClick={resetSelected}>Reset element</button>
-                  <button type="button" onClick={resetAll}>Reset all</button>
+                  <button
+                    type="button"
+                    onClick={resetSelected}
+                  >
+                    Reset element
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={resetAll}
+                  >
+                    Reset all {activeDevice}
+                  </button>
                 </div>
               </>
             )}
@@ -809,28 +1517,46 @@ function LayoutEditor() {
               <button
                 type="button"
                 className="layout-editor-list-toggle"
-                onClick={() => setShowHiddenList((value) => !value)}
+                onClick={() =>
+                  setShowHiddenList((value) => !value)
+                }
               >
                 HIDDEN ELEMENTS ({hiddenElements.length})
-                <span>{showHiddenList ? "−" : "+"}</span>
+
+                <span>
+                  {showHiddenList ? "−" : "+"}
+                </span>
               </button>
 
               {showHiddenList && (
                 <div className="layout-editor-hidden-list">
                   {hiddenElements.length === 0 ? (
-                    <p className="layout-editor-help">Belum ada elemen yang disembunyikan.</p>
+                    <p className="layout-editor-help">
+                      Belum ada elemen yang disembunyikan
+                      untuk mode ini.
+                    </p>
                   ) : (
-                    hiddenElements.map(([hiddenSelector]) => (
-                      <div className="layout-editor-hidden-item" key={hiddenSelector}>
-                        <span title={hiddenSelector}>{getElementLabel(hiddenSelector)}</span>
-                        <button
-                          type="button"
-                          onClick={() => restoreHiddenElement(hiddenSelector)}
+                    hiddenElements.map(
+                      ([hiddenSelector]) => (
+                        <div
+                          className="layout-editor-hidden-item"
+                          key={hiddenSelector}
                         >
-                          SHOW
-                        </button>
-                      </div>
-                    ))
+                          <span title={hiddenSelector}>
+                            {getElementLabel(hiddenSelector)}
+                          </span>
+
+                          <button
+                            type="button"
+                            onClick={() =>
+                              restoreHiddenElement(hiddenSelector)
+                            }
+                          >
+                            SHOW
+                          </button>
+                        </div>
+                      )
+                    )
                   )}
                 </div>
               )}
@@ -838,40 +1564,88 @@ function LayoutEditor() {
 
             <section className="layout-editor-section">
               <h3>Editor Size</h3>
+
               <div className="layout-editor-size-controls">
                 <button
                   type="button"
-                  onClick={() => setToggleScale((value) => Math.max(0.7, +(value - 0.1).toFixed(1)))}
+                  onClick={() =>
+                    setToggleScale((value) =>
+                      Math.max(
+                        0.7,
+                        +(value - 0.1).toFixed(1)
+                      )
+                    )
+                  }
                 >
                   A− Smaller
                 </button>
-                <span>{Math.round(toggleScale * 100)}%</span>
+
+                <span>
+                  {Math.round(toggleScale * 100)}%
+                </span>
+
                 <button
                   type="button"
-                  onClick={() => setToggleScale((value) => Math.min(1.8, +(value + 0.1).toFixed(1)))}
+                  onClick={() =>
+                    setToggleScale((value) =>
+                      Math.min(
+                        1.8,
+                        +(value + 0.1).toFixed(1)
+                      )
+                    )
+                  }
                 >
                   A+ Larger
                 </button>
-                <button type="button" onClick={() => setToggleScale(1)}>Reset</button>
+
+                <button
+                  type="button"
+                  onClick={() => setToggleScale(1)}
+                >
+                  Reset
+                </button>
               </div>
+
               <p className="layout-editor-help">
-                Ukuran tombol EDIT LAYOUT dapat diubah. Panel juga bisa diperbesar dari sudut kanan bawah.
+                Ukuran tombol EDIT LAYOUT dapat diubah.
               </p>
             </section>
 
             <div className="layout-editor-history">
-              <button type="button" onClick={undo} disabled={!undoStack.length}>↶ Undo</button>
-              <button type="button" onClick={redo} disabled={!redoStack.length}>↷ Redo</button>
+              <button
+                type="button"
+                onClick={undo}
+                disabled={!undoStack.length}
+              >
+                ↶ Undo
+              </button>
+
+              <button
+                type="button"
+                onClick={redo}
+                disabled={!redoStack.length}
+              >
+                ↷ Redo
+              </button>
             </div>
 
-            <button type="button" className="layout-editor-save" onClick={saveSettings}>
+            <button
+              type="button"
+              className="layout-editor-save"
+              onClick={saveSettings}
+            >
               SAVE CHANGES
             </button>
 
-            {status && <p className="layout-editor-status">{status}</p>}
+            {status && (
+              <p className="layout-editor-status">
+                {status}
+              </p>
+            )}
 
             <p className="layout-editor-note">
-              Perubahan desain dan visibilitas disimpan ke layoutSettings.json.
+              Pengaturan Desktop, Tablet, dan Mobile disimpan
+              terpisah di layoutSettings.json.
             </p>
           </div>
 
@@ -883,7 +1657,13 @@ function LayoutEditor() {
             onClick={closeEditor}
           >
             CLOSE EDITOR
-            <span className="layout-editor-drag-handle" title="Tarik untuk memindahkan">↕</span>
+
+            <span
+              className="layout-editor-drag-handle"
+              title="Tarik untuk memindahkan"
+            >
+              ↕
+            </span>
           </button>
         </>
       )}
