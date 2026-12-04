@@ -801,12 +801,17 @@ const generatedMedia = {
   },
   "Stop N Go/Commerce/Sales Campaign": {
     "title": "Sales Campaign",
-    "cover": "/assets/projects/Stop%20N%20Go/Commerce/Sales%20Campaign/cover/Banner%20Marketplace_Payday%20Savings_2000%20x%201000%20px_Shopee.png",
+    "cover": "/assets/projects/Stop%20N%20Go/Commerce/Sales%20Campaign/cover/Thumbnail%20Cover%20Marketplace_The%20Seasonal%20Upgrade.jpg",
     "gallery": [
       {
         "type": "image",
         "src": "/assets/projects/Stop%20N%20Go/Commerce/Sales%20Campaign/gallery/Banner%20Marketplace%20Shopee_2000%20x%201000%20px.png",
         "alt": "Banner Marketplace Shopee_2000 x 1000 px"
+      },
+      {
+        "type": "image",
+        "src": "/assets/projects/Stop%20N%20Go/Commerce/Sales%20Campaign/gallery/Banner%20Marketplace_Payday%20Savings_2000%20x%201000%20px_Shopee.png",
+        "alt": "Banner Marketplace_Payday Savings_2000 x 1000 px_Shopee"
       },
       {
         "type": "image",
@@ -829,7 +834,7 @@ const generatedMedia = {
         "alt": "IG Story_Flash Sale 11.11_10-11"
       }
     ],
-    "total": 6
+    "total": 7
   },
   "Stop N Go/Social Media/Carousel/Carousel 01": {
     "title": "Carousel 01",
@@ -864,6 +869,16 @@ const generatedMedia = {
     "gallery": [
       {
         "type": "image",
+        "src": "/assets/projects/Stop%20N%20Go/Social%20Media/Single%20Feed/Campaign%2001/gallery/ShineGo_Greetings%20Christmas.jpg",
+        "alt": "ShineGo_Greetings Christmas"
+      },
+      {
+        "type": "image",
+        "src": "/assets/projects/Stop%20N%20Go/Social%20Media/Single%20Feed/Campaign%2001/gallery/Stop%20N%20Go_Greetings%20Christmas.jpg",
+        "alt": "Stop N Go_Greetings Christmas"
+      },
+      {
+        "type": "image",
         "src": "/assets/projects/Stop%20N%20Go/Social%20Media/Single%20Feed/Campaign%2001/gallery/ShineGo_Greetings%20Hari%20Pahlawan.jpg",
         "alt": "ShineGo_Greetings Hari Pahlawan"
       },
@@ -883,7 +898,7 @@ const generatedMedia = {
         "alt": "Sumpah Pemuda_Stop"
       }
     ],
-    "total": 5
+    "total": 7
   },
   "Stop N Go/Social Media/Video Content/Video Editing": {
     "title": "Video Editing",

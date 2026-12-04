@@ -165,5 +165,16 @@
         ]
       }
     ]
+  },
+  "Stop N Go/Social Media/Single Feed/Campaign 01": {
+    "order": [
+      "ShineGo_Greetings Christmas.jpg",
+      "Stop N Go_Greetings Christmas.jpg",
+      "ShineGo_Greetings Hari Pahlawan.jpg",
+      "Stop N Go_Greetings Hari Pahlawan.webp",
+      "Sumpah Pemuda_Shine.jpg",
+      "Sumpah Pemuda_Stop.jpg"
+    ],
+    "youtubeProjects": []
   }
 }

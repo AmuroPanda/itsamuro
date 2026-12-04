@@ -393,7 +393,7 @@
 .single-feed-item {
   min-width: 0;
   overflow: hidden;
-  aspect-ratio: 1 / 1;
+  aspect-ratio: 1080 / 1350;
   background: var(--color-line);
 }
 
@@ -491,7 +491,7 @@
   position: relative;
   width: 100%;
   overflow: hidden;
-  aspect-ratio: 1 / 1;
+  aspect-ratio: 1080 / 1350;
   background: var(--color-line);
 }
 
