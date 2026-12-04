@@ -71,9 +71,6 @@
     "marginLeft": "-4px",
     "height": "700px"
   },
-  "body > div > main.portfolio-page > section.portfolio-browser:nth-of-type(2) > nav.company-navigation > button.company-tab.active:nth-of-type(1)": {
-    "fontSize": "25px"
-  },
   "body > div > main.portfolio-page > section.portfolio-browser:nth-of-type(2) > nav.company-navigation > button.company-tab:nth-of-type(2)": {
     "fontSize": "25px"
   },
@@ -400,5 +397,8 @@
   },
   "body > div > main.gallery-page > section.project-grid:nth-of-type(2) > article.project-card.project-card-shorts-grid:nth-of-type(2) > div.shorts-video-grid:nth-of-type(2) > article.shorts-video-card:nth-of-type(14) > h3": {
     "hidden": true
+  },
+  "body > div > main.portfolio-page > section.portfolio-browser:nth-of-type(2) > nav.company-navigation > button.company-tab:nth-of-type(1)": {
+    "fontSize": "25px"
   }
 }
