@@ -14,8 +14,8 @@
   },
   "body > div > main.portfolio-page > section.portfolio-hero:nth-of-type(1) > div.portfolio-heading:nth-of-type(2) > h1": {
     "fontSize": "155px",
-    "translateX": "-174",
-    "translateY": "-9",
+    "marginTop": "-9px",
+    "marginLeft": "-126.25033435058594px",
     "textContent": "Selected Work",
     "textParts": [
       "Selected Work",
@@ -400,5 +400,9 @@
   },
   "body > div > main.portfolio-page > section.portfolio-browser:nth-of-type(2) > nav.company-navigation > button.company-tab:nth-of-type(1)": {
     "fontSize": "25px"
+  },
+  "__layout_device_tablet__::body > div > main.portfolio-page > section.portfolio-hero:nth-of-type(1) > div.portfolio-heading:nth-of-type(2) > h1": {
+    "marginTop": "-10.250001298828124px",
+    "marginLeft": "-86.05031604003906px"
   }
 }
