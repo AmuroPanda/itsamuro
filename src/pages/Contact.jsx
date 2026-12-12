@@ -1,61 +1,87 @@
+import PageHero from "../components/PageHero";
 
 import contact from "../data/contact";
+
 import "../styles/contact.css";
+
+const LOCATION = "Jakarta, Indonesia";
+
+function ArrowIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path d="M7 17 17 7" />
+      <path d="M8 7h9v9" />
+    </svg>
+  );
+}
 
 function Contact() {
   return (
-    <main className="page contact-page">
-      <section className="contact-content">
-        <div className="contact-heading">
-          <span className="section-label">GET IN TOUCH</span>
+    <main className="ct-page">
+      <PageHero
+        lines={["Let’s", "Connect"]}
+        subtitle="Have a project in mind, an opportunity, or just want to say hello? Feel free to get in touch."
+        variant="green"
+        flowerX={85}
+        flowerY={30}
+      />
 
-          <span className="contact-index">05 / CONTACT</span>
-        </div>
+      <section className="ct-body">
+        <div className="ct-main">
+          <span className="ct-label">Email</span>
 
-        <h1>
-          Let's
-          <br />
-          connect<span>.</span>
-        </h1>
+          <a className="ct-email" href={`mailto:${contact.email}`}>
+            <span className="ct-email-text">{contact.email}</span>
 
-        <div className="contact-bottom">
-          <p className="contact-description">
-            Have a project in mind, an opportunity, or just want to say hello?
-            Feel free to get in touch.
-          </p>
-
-          <a
-            className="contact-email"
-            href={`mailto:${contact.email}`}
-          >
-            <span>{contact.email}</span>
-            <span className="contact-email-arrow" aria-hidden="true">
-              ↗
+            <span className="ct-email-arrow">
+              <ArrowIcon />
             </span>
           </a>
         </div>
 
-        <div className="contact-socials">
-          <span className="contact-social-label">ELSEWHERE</span>
+        <div className="ct-grid">
+          <div className="ct-block">
+            <span className="ct-label">Elsewhere</span>
 
-          <div className="contact-social-links">
-            {contact.socialMedia.map((social) => (
-              <a
-                key={social.id}
-                href={social.url}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                {social.label}
-                <span aria-hidden="true">↗</span>
-              </a>
-            ))}
+            <ul className="ct-links">
+              {contact.socialMedia.map((social) => (
+                <li key={social.id}>
+                  <a
+                    href={social.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <span className="ct-link-name">{social.label}</span>
+
+                    {social.username && (
+                      <span className="ct-link-handle">
+                        {social.username}
+                      </span>
+                    )}
+
+                    <span className="ct-link-arrow">
+                      <ArrowIcon />
+                    </span>
+                  </a>
+                </li>
+              ))}
+            </ul>
           </div>
-        </div>
 
-        <div className="contact-decoration" aria-hidden="true">
-          <span>ITSAMURO</span>
-          <span className="contact-decoration-symbol">✳</span>
+          <div className="ct-block">
+            <span className="ct-label">Based in</span>
+
+            <p className="ct-text">{LOCATION}</p>
+          </div>
         </div>
       </section>
     </main>

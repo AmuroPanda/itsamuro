@@ -1,76 +1,22 @@
-
 /* =================================
    PORTFOLIO PAGE
 ================================= */
 
-.portfolio-page {
+/* Spesifisitas dinaikkan agar tidak tertimpa responsive.css */
+main.portfolio-page {
   width: 100%;
-  padding: 0 var(--page-padding);
+  padding: 0;
 }
 
 /* =================================
-   HERO
-================================= */
-
-.portfolio-hero {
-  min-height: 440px;
-  padding: 30px 0;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  border-bottom: 1px solid var(--color-line);
-}
-
-.portfolio-eyebrow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 20px;
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.06em;
-  color: var(--color-muted);
-}
-
-.portfolio-heading {
-  padding: 55px 0 45px 12%;
-}
-
-.portfolio-heading h1 {
-  font-size: clamp(80px, 13vw, 170px);
-  line-height: 0.78;
-  letter-spacing: -0.095em;
-  font-weight: 600;
-}
-
-.portfolio-heading h1 > span {
-  color: var(--color-muted);
-}
-
-.heading-period {
-  color: var(--color-text);
-}
-
-.portfolio-heading > p {
-  max-width: 340px;
-  margin-top: 35px;
-  margin-left: 35%;
-  font-size: 14px;
-  line-height: 1.7;
-  color: var(--color-muted);
-}
-
-/* =================================
-   PORTFOLIO BROWSER
+   BROWSER
 ================================= */
 
 .portfolio-browser {
-  padding-top: 35px;
+  padding: clamp(36px, 4.5vw, 64px) var(--page-padding) 0;
 }
 
-/* =================================
-   COMPANY NAVIGATION
-================================= */
+/* COMPANY NAVIGATION */
 
 .company-navigation {
   display: flex;
@@ -109,9 +55,7 @@
   border-color: var(--color-green);
 }
 
-/* =================================
-   ACTIVE COLLECTION
-================================= */
+/* ACTIVE COLLECTION */
 
 .active-collection {
   padding: 55px 0 65px;
@@ -128,9 +72,7 @@
   letter-spacing: -0.075em;
 }
 
-/* =================================
-   CATEGORY NAVIGATION
-================================= */
+/* CATEGORY NAVIGATION */
 
 .category-navigation {
   display: flex;
@@ -157,10 +99,7 @@
   transition: color 0.2s ease;
 }
 
-.category-tab:hover {
-  color: var(--color-text);
-}
-
+.category-tab:hover,
 .category-tab.active {
   color: var(--color-text);
 }
@@ -176,65 +115,116 @@
 }
 
 /* =================================
-   SUBCATEGORY
+   WORK CARDS
 ================================= */
 
-.subcategory-track {
+.work-track {
   display: flex;
   align-items: stretch;
   gap: 18px;
   width: 100%;
   overflow-x: auto;
-  padding: 30px 0 15px;
+  padding: 30px 0 18px;
   scrollbar-width: thin;
   scrollbar-color: var(--color-muted) transparent;
 }
 
-.subcategory-card {
+.work-card {
+  position: relative;
+  isolation: isolate;
+
   flex: 0 0 280px;
-  min-height: 125px;
+  min-height: 190px;
+
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
   gap: 15px;
+
   padding: 20px;
-  border: 1px solid var(--color-line);
-  background: transparent;
-  color: var(--color-text);
+  overflow: hidden;
+
+  border-radius: 14px;
+  color: #ffffff;
+
+  background:
+    radial-gradient(
+      90% 120% at 100% 0%,
+      rgba(255, 0, 204, 0.28),
+      rgba(255, 0, 204, 0) 60%
+    ),
+    #0b0b0b;
+
   transition:
-    background 0.2s ease,
-    border-color 0.2s ease,
-    color 0.2s ease;
+    transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 0.3s ease;
 }
 
-.subcategory-card h3 {
+.work-card-image {
+  position: absolute;
+  z-index: -2;
+  inset: 0;
+
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+
+  transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.work-card-shade {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+
+  background: linear-gradient(
+    to top,
+    rgba(0, 0, 0, 0.8),
+    rgba(0, 0, 0, 0.1) 65%
+  );
+}
+
+.work-card h3 {
   max-width: 220px;
   font-family: var(--font-main);
   font-size: 19px;
   line-height: 1.2;
   font-weight: 500;
-  letter-spacing: -0.045em;
+  letter-spacing: -0.03em;
+  color: inherit;
 }
 
-.subcategory-card > span {
-  flex: 0 0 auto;
-  font-size: 19px;
-  transition: transform 0.2s ease;
+.work-card svg {
+  transition:
+    transform 0.25s ease,
+    color 0.25s ease;
 }
 
-.subcategory-card:hover:not(.is-disabled) {
-  background: var(--color-green);
-  border-color: var(--color-green);
-  color: var(--color-text);
+.work-card:hover:not(.is-disabled) {
+  transform: translateY(-4px);
+  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.18);
 }
 
-.subcategory-card:hover:not(.is-disabled) > span {
-  transform: translate(3px, -3px);
+.work-card:hover:not(.is-disabled) .work-card-image {
+  transform: scale(1.06);
 }
 
-.subcategory-card.is-disabled {
+.work-card:hover:not(.is-disabled) svg {
+  color: var(--color-green);
+  transform: translateX(4px);
+}
+
+.work-card:focus-visible {
+  outline: 2px solid var(--color-green);
+  outline-offset: 3px;
+}
+
+.work-card.is-disabled {
+  min-height: 125px;
+  background: transparent;
+  border: 1px solid var(--color-line);
   color: var(--color-muted);
-  opacity: 0.5;
+  opacity: 0.6;
   cursor: default;
 }
 
@@ -245,82 +235,42 @@
 .portfolio-end {
   display: flex;
   justify-content: flex-end;
+  margin: 0 var(--page-padding);
   padding: 30px 0 10px;
   border-top: 1px solid var(--color-line);
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 0.06em;
 }
 
 .portfolio-end a {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
   color: var(--color-text);
   transition: color 0.2s ease;
 }
 
 .portfolio-end a:hover {
-  color: var(--color-muted);
+  color: var(--color-pink-dark);
 }
 
 /* =================================
-   RESPONSIVE - TABLET
+   RESPONSIVE
 ================================= */
 
 @media (max-width: 768px) {
-  .portfolio-hero {
-    min-height: 400px;
-  }
-
-  .portfolio-heading {
-    padding-left: 5%;
-  }
-
-  .portfolio-heading h1 {
-    font-size: clamp(75px, 15vw, 115px);
-  }
-
-  .portfolio-heading > p {
-    margin-left: 20%;
-  }
-
   .active-collection {
     padding-top: 45px;
   }
 
-  .subcategory-card {
+  .work-card {
     flex-basis: 250px;
   }
 }
 
-/* =================================
-   RESPONSIVE - MOBILE
-================================= */
-
 @media (max-width: 480px) {
-  .portfolio-hero {
-    min-height: 360px;
-  }
-
-  .portfolio-eyebrow {
-    font-size: 8px;
-  }
-
-  .portfolio-heading {
-    padding: 50px 0;
-  }
-
-  .portfolio-heading h1 {
-    font-size: clamp(62px, 16vw, 85px);
-  }
-
-  .portfolio-heading > p {
-    margin-left: 5%;
-    font-size: 12px;
-  }
-
-  .portfolio-browser {
-    padding-top: 25px;
-  }
-
   .company-tab {
     padding: 11px 15px;
     font-size: 12px;
@@ -346,18 +296,18 @@
     font-size: 15px;
   }
 
-  .subcategory-track {
+  .work-track {
     gap: 12px;
     padding-top: 22px;
   }
 
-  .subcategory-card {
+  .work-card {
     flex-basis: 220px;
-    min-height: 110px;
+    min-height: 170px;
     padding: 16px;
   }
 
-  .subcategory-card h3 {
+  .work-card h3 {
     font-size: 17px;
   }
 
@@ -373,8 +323,9 @@
 @media (prefers-reduced-motion: reduce) {
   .company-tab,
   .category-tab,
-  .subcategory-card,
-  .subcategory-card > span,
+  .work-card,
+  .work-card-image,
+  .work-card svg,
   .portfolio-end a {
     transition: none;
   }

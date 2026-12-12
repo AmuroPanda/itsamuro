@@ -1,331 +1,258 @@
-
 /* =========================================
    ABOUT PAGE
    ========================================= */
 
-.about-page {
+.abt-page {
   width: 100%;
-  padding-top: 100px;
-  padding-bottom: 120px;
 }
 
+.abt-body {
+  padding-bottom: clamp(20px, 4vw, 60px);
+}
 
 /* =========================================
-   INTRO
+   SECTION
    ========================================= */
 
-.about-intro {
-  max-width: 1000px;
-  padding-bottom: 120px;
-}
-
-.about-intro h1 {
-  margin: 30px 0 45px;
-
-  font-size: clamp(72px, 12vw, 160px);
-  font-weight: 700;
-  line-height: 0.9;
-  letter-spacing: -0.09em;
-
-  color: var(--color-text);
-}
-
-.about-intro h1 span {
-  color: var(--color-green-dark);
-}
-
-.about-description {
-  max-width: 600px;
-
-  font-size: clamp(18px, 2vw, 24px);
-  line-height: 1.5;
-
-  color: var(--color-muted);
-}
-
-
-/* =========================================
-   SHARED SECTION LAYOUT
-   ========================================= */
-
-.about-section {
+.abt-section {
   display: grid;
-  grid-template-columns: minmax(160px, 28%) minmax(0, 1fr);
-  gap: 40px;
+  grid-template-columns: minmax(140px, 24%) minmax(0, 1fr);
+  gap: clamp(24px, 4vw, 64px);
 
-  padding: 55px 0;
+  padding: clamp(44px, 6vw, 88px) var(--page-padding);
+}
 
+.abt-section + .abt-section {
   border-top: 1px solid var(--color-line);
 }
 
-.about-section-label {
+.abt-label {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
+  font-weight: 400;
   line-height: 1.6;
   letter-spacing: 0.08em;
-
+  text-transform: uppercase;
   color: var(--color-muted);
 }
-
 
 /* =========================================
    PROFILE
    ========================================= */
 
-.about-profile-content {
-  max-width: 700px;
+.abt-content {
+  max-width: 760px;
 }
 
-.about-profile-content h2,
-.about-capabilities-content h2,
-.about-tools-content h2 {
-  max-width: 650px;
-  margin-bottom: 30px;
+.abt-lead {
+  margin-bottom: clamp(24px, 3vw, 40px);
 
-  font-size: clamp(28px, 4vw, 48px);
+  font-size: clamp(28px, 3.8vw, 56px);
   font-weight: 600;
-  line-height: 1.1;
-  letter-spacing: -0.05em;
-
+  line-height: 1.08;
+  letter-spacing: -0.045em;
   color: var(--color-text);
 }
 
-.about-profile-content p {
-  max-width: 620px;
+.abt-text {
+  max-width: 600px;
   margin-bottom: 18px;
 
-  font-size: 15px;
+  font-size: 16px;
   line-height: 1.8;
-
   color: var(--color-muted);
 }
 
-.about-profile-content p:last-child {
+.abt-text:last-child {
   margin-bottom: 0;
 }
-
 
 /* =========================================
    EXPERIENCE
    ========================================= */
 
-.about-experience-list {
+.abt-rows {
   width: 100%;
 }
 
-.about-experience-item {
+.abt-row {
   display: grid;
-  grid-template-columns: 45px minmax(0, 1fr);
-  gap: 20px;
+  grid-template-columns: 48px minmax(0, 1fr) minmax(0, 1.3fr) auto;
+  column-gap: 24px;
+  align-items: start;
 
-  padding: 25px 0;
-
-  border-bottom: 1px solid var(--color-line);
+  padding: 26px 0;
+  border-top: 1px solid var(--color-line);
 }
 
-.about-experience-item:first-child {
+.abt-row:first-child {
   padding-top: 0;
+  border-top: 0;
 }
 
-.about-experience-item:last-child {
-  border-bottom: 0;
+.abt-row:last-child {
   padding-bottom: 0;
 }
 
-.about-experience-number {
-  padding-top: 4px;
-
+.abt-row-number,
+.abt-row-period {
   font-family: var(--font-mono);
-  font-size: 10px;
-
-  color: var(--color-muted);
-}
-
-.about-experience-main h3 {
-  margin: 0 0 5px;
-
-  font-size: 25px;
-  font-weight: 600;
-  line-height: 1.2;
-  letter-spacing: -0.04em;
-
-  color: var(--color-text);
-}
-
-.about-role {
-  display: inline-block;
-
-  font-size: 13px;
+  font-size: 11px;
   line-height: 1.6;
-
+  letter-spacing: 0.04em;
   color: var(--color-muted);
 }
 
-.about-experience-main p {
-  max-width: 550px;
-  margin-top: 15px;
+.abt-row-number {
+  padding-top: 6px;
+}
+
+.abt-row-period {
+  padding-top: 6px;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.abt-row-main h3 {
+  margin-bottom: 4px;
+
+  font-size: clamp(22px, 2.4vw, 32px);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.04em;
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+}
+
+.abt-row-role {
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--color-muted);
+}
+
+.abt-row-description {
+  max-width: 520px;
+  padding-top: 4px;
 
   font-size: 14px;
   line-height: 1.7;
-
   color: var(--color-muted);
 }
-
 
 /* =========================================
    CAPABILITIES
    ========================================= */
 
-.about-capabilities-content ul {
+.abt-capabilities {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 48px;
+
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.about-capabilities-content li {
+.abt-capabilities li {
   display: flex;
-  align-items: center;
-  gap: 20px;
+  align-items: baseline;
+  gap: 18px;
 
-  padding: 17px 0;
+  padding: 18px 0;
+  border-top: 1px solid var(--color-line);
 
-  border-bottom: 1px solid var(--color-line);
-
-  font-size: 16px;
-  line-height: 1.5;
-
+  font-size: 17px;
+  line-height: 1.4;
   color: var(--color-text);
 }
 
-.about-capabilities-content li:first-child {
-  border-top: 1px solid var(--color-line);
-}
-
-.about-capabilities-content li span {
+.abt-capabilities li span {
   flex-shrink: 0;
 
   font-family: var(--font-mono);
-  font-size: 10px;
-
+  font-size: 11px;
   color: var(--color-muted);
 }
-
 
 /* =========================================
    TOOLS
    ========================================= */
 
-.about-tools-list {
+.abt-tools {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
 }
 
-.about-tools-list span {
+.abt-tools span {
   display: inline-flex;
   align-items: center;
 
-  padding: 12px 16px;
+  padding: 12px 18px;
 
-  border: 1px solid var(--color-line);
-  background: transparent;
+  border-radius: 12px;
+  background: #1c1c1c;
+  color: #ffffff;
 
-  font-size: 13px;
-  line-height: 1.4;
-
-  color: var(--color-text);
+  font-size: 14px;
+  line-height: 1.3;
 
   transition:
-    background var(--transition-fast),
-    border-color var(--transition-fast);
+    background 0.2s ease,
+    color 0.2s ease;
 }
 
-.about-tools-list span:hover {
+.abt-tools span:hover {
   background: var(--color-green);
-  border-color: var(--color-green);
+  color: #0a0a0a;
 }
-
 
 /* =========================================
    TABLET
    ========================================= */
 
 @media (max-width: 900px) {
-  .about-section {
-    grid-template-columns: minmax(130px, 24%) minmax(0, 1fr);
-    gap: 25px;
+  .abt-section {
+    grid-template-columns: 1fr;
+    gap: 22px;
+  }
+
+  .abt-row {
+    grid-template-columns: 36px minmax(0, 1fr);
+    row-gap: 10px;
+  }
+
+  .abt-row-description,
+  .abt-row-period {
+    grid-column: 2;
+  }
+
+  .abt-row-period {
+    text-align: left;
   }
 }
-
 
 /* =========================================
    MOBILE
    ========================================= */
 
-@media (max-width: 768px) {
-  .about-page {
-    padding-top: 75px;
-    padding-bottom: 80px;
-  }
-
-  .about-intro {
-    padding-bottom: 85px;
-  }
-
-  .about-section {
+@media (max-width: 600px) {
+  .abt-capabilities {
     grid-template-columns: 1fr;
-    gap: 30px;
-
-    padding: 40px 0;
   }
 
-  .about-section-label {
-    margin-bottom: 0;
+  .abt-lead {
+    font-size: 28px;
+  }
+
+  .abt-tools span {
+    padding: 10px 14px;
+    font-size: 13px;
   }
 }
 
-
-/* =========================================
-   SMALL MOBILE
-   ========================================= */
-
-@media (max-width: 480px) {
-  .about-page {
-    padding-top: 55px;
-  }
-
-  .about-intro {
-    padding-bottom: 65px;
-  }
-
-  .about-intro h1 {
-    margin: 25px 0 35px;
-  }
-
-  .about-experience-item {
-    grid-template-columns: 30px minmax(0, 1fr);
-    gap: 12px;
-  }
-
-  .about-experience-main h3 {
-    font-size: 21px;
-  }
-
-  .about-experience-main p {
-    font-size: 13px;
-  }
-
-  .about-capabilities-content li {
-    align-items: flex-start;
-    font-size: 14px;
-  }
-
-  .about-tools-list {
-    gap: 8px;
-  }
-
-  .about-tools-list span {
-    padding: 10px 12px;
-    font-size: 12px;
+@media (prefers-reduced-motion: reduce) {
+  .abt-tools span {
+    transition: none;
   }
 }

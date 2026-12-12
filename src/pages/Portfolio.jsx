@@ -1,11 +1,25 @@
-
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
+
+import PageHero from "../components/PageHero";
 
 import portfolio from "../data/portfolio";
 import generatedMedia from "../data/generatedMedia";
 
 import "../styles/portfolio.css";
+
+function resolveUrl(src) {
+  if (!src) return "";
+
+  if (/^(https?:|data:|blob:)/i.test(src)) {
+    return src;
+  }
+
+  const baseUrl = import.meta.env.BASE_URL || "/";
+  const cleanBase = baseUrl.endsWith("/") ? baseUrl : `${baseUrl}/`;
+
+  return `${cleanBase}${src.replace(/^\/+/, "")}`;
+}
 
 function hasMedia(assetSet) {
   return Boolean(
@@ -15,24 +29,48 @@ function hasMedia(assetSet) {
   );
 }
 
+function getMatchingEntries(assetPath) {
+  if (!assetPath) return [];
+
+  return Object.entries(generatedMedia)
+    .filter(
+      ([folderPath]) =>
+        folderPath === assetPath ||
+        folderPath.startsWith(`${assetPath}/`)
+    )
+    .sort(([a], [b]) =>
+      a.localeCompare(b, undefined, {
+        numeric: true,
+        sensitivity: "base",
+      })
+    );
+}
+
 function hasSubcategoryContent(subcategory) {
   if (subcategory.projects?.length > 0) {
     return true;
   }
 
-  const assetPath = subcategory.assetPath;
+  return getMatchingEntries(subcategory.assetPath).some(([, assetSet]) =>
+    hasMedia(assetSet)
+  );
+}
 
-  if (!assetPath) {
-    return false;
+// Gambar thumbnail untuk kartu: cover pertama, atau gambar pertama di galeri.
+function getSubcategoryCover(subcategory) {
+  const entries = getMatchingEntries(subcategory.assetPath);
+
+  for (const [, assetSet] of entries) {
+    if (assetSet.cover) return assetSet.cover;
+
+    const image = (assetSet.gallery || []).find(
+      (media) => media.type === "image" || media.type === "gif"
+    );
+
+    if (image) return image.src;
   }
 
-  const matchingEntries = Object.entries(generatedMedia).filter(
-    ([folderPath]) =>
-      folderPath === assetPath ||
-      folderPath.startsWith(`${assetPath}/`)
-  );
-
-  return matchingEntries.some(([, assetSet]) => hasMedia(assetSet));
+  return null;
 }
 
 const visiblePortfolio = portfolio.map((company) => ({
@@ -42,6 +80,7 @@ const visiblePortfolio = portfolio.map((company) => ({
     subcategories: category.subcategories.map((subcategory) => ({
       ...subcategory,
       hasContent: hasSubcategoryContent(subcategory),
+      cover: getSubcategoryCover(subcategory),
     })),
   })),
 }));
@@ -171,27 +210,13 @@ function Portfolio() {
 
   return (
     <main className="portfolio-page">
-      <section className="portfolio-hero">
-        <div className="portfolio-eyebrow">
-          <span>SELECTED WORKS</span>
-          <span>INDEPENDENT DESIGN PORTFOLIO</span>
-        </div>
-
-        <div className="portfolio-heading">
-          <h1>
-            Selected
-            <br />
-            <span>
-              works<span className="heading-period">.</span>
-            </span>
-          </h1>
-
-          <p>
-            A collection of visual projects, creative collaborations,
-            and personal explorations.
-          </p>
-        </div>
-      </section>
+      <PageHero
+        lines={["Selected", "Work"]}
+        subtitle="Visual projects, creative collaborations, and personal explorations."
+        variant="green"
+        flowerX={86}
+        flowerY={30}
+      />
 
       <section className="portfolio-browser">
         <nav
@@ -239,7 +264,7 @@ function Portfolio() {
             </nav>
 
             {selectedCategory && (
-              <div className="subcategory-track">
+              <div className="work-track">
                 {selectedCategory.subcategories.map((subcategory) => {
                   const targetElementId = [
                     "portfolio-subcategory",
@@ -252,10 +277,25 @@ function Portfolio() {
                     return (
                       <Link
                         to={`/portfolio/${activeCompany.slug}/${selectedCategory.id}/${subcategory.id}`}
-                        className="subcategory-card"
+                        className="work-card"
                         key={subcategory.id}
                         id={targetElementId}
                       >
+                        {subcategory.cover && (
+                          <img
+                            className="work-card-image"
+                            src={resolveUrl(subcategory.cover)}
+                            alt=""
+                            loading="lazy"
+                            decoding="async"
+                          />
+                        )}
+
+                        <span
+                          className="work-card-shade"
+                          aria-hidden="true"
+                        />
+
                         <h3>{subcategory.label}</h3>
                         <ArrowRightIcon />
                       </Link>
@@ -264,7 +304,7 @@ function Portfolio() {
 
                   return (
                     <div
-                      className="subcategory-card is-disabled"
+                      className="work-card is-disabled"
                       key={subcategory.id}
                       id={targetElementId}
                       aria-disabled="true"

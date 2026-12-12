@@ -1,0 +1,144 @@
+/* =========================================
+   TOP BAR / NAVIGATION
+   Semua link memiliki ukuran dan berat font yang sama.
+   Yang berubah antara aktif dan tidak hanya warna dan garis.
+   ========================================= */
+
+.top-bar {
+  --link: var(--color-muted);
+  --link-active: var(--color-text);
+
+  position: sticky;
+  top: 0;
+  z-index: 100;
+
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 24px;
+
+  min-height: 86px;
+  padding: 0 var(--page-padding);
+
+  background: var(--color-bg);
+  color: var(--color-text);
+  border-bottom: 1px solid var(--color-line);
+
+  transition:
+    background 0.3s ease,
+    color 0.3s ease,
+    border-color 0.3s ease;
+}
+
+.top-bar.is-dark {
+  --link: rgba(255, 255, 255, 0.62);
+  --link-active: #ffffff;
+
+  background: #060606;
+  color: #ffffff;
+  border-bottom-color: rgba(255, 255, 255, 0.12);
+}
+
+.top-bar.is-dark :focus-visible {
+  outline-color: #ffffff;
+}
+
+.top-logo {
+  justify-self: start;
+
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.06em;
+  color: inherit;
+
+  transition: opacity 0.2s ease;
+}
+
+.top-logo:hover {
+  opacity: 0.65;
+}
+
+.top-nav {
+  display: flex;
+  align-items: center;
+  justify-self: center;
+  gap: 32px;
+}
+
+.top-link {
+  position: relative;
+
+  padding: 8px 0;
+
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--link);
+
+  transition: color 0.2s ease;
+}
+
+.top-link::after {
+  content: "";
+
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+
+  height: 2px;
+  background: var(--color-green);
+
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.top-link:hover,
+.top-link.is-active {
+  color: var(--link-active);
+}
+
+.top-link:hover::after,
+.top-link.is-active::after {
+  transform: scaleX(1);
+}
+
+/* MOBILE */
+
+@media (max-width: 640px) {
+  .top-bar {
+    grid-template-columns: 1fr;
+    gap: 12px;
+
+    min-height: auto;
+    padding-top: 18px;
+    padding-bottom: 10px;
+  }
+
+  .top-logo {
+    font-size: 22px;
+  }
+
+  .top-nav {
+    justify-self: start;
+    gap: 22px;
+  }
+
+  .top-link {
+    min-height: 40px;
+    display: inline-flex;
+    align-items: center;
+    padding: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .top-bar,
+  .top-logo,
+  .top-link,
+  .top-link::after {
+    transition: none;
+  }
+}

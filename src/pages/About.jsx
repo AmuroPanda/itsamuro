@@ -1,28 +1,33 @@
+import PageHero from "../components/PageHero";
 
 import "../styles/about.css";
 
 const experiences = [
   {
-    role: "Graphic Designer Intern",
     company: "Axioo Indonesia",
+    role: "Graphic Designer Intern",
+    period: "Aug 2025 – Aug 2026",
     description:
-      "Worked on key visuals, social media content, product showcases, marketplace assets, and marketing materials.",
+      "Worked on key visuals, social media content, marketplace assets, and marketing materials.",
   },
   {
-    role: "Marketing & Communication Intern",
     company: "KSB Indonesia",
+    role: "Graphic Designer Intern",
+    period: "Jan 2025 – Mar 2025",
     description:
       "Supported marketing communication through visual materials, promotional assets, and image retouching.",
   },
   {
-    role: "Event Intern",
     company: "Harian Kompas",
+    role: "Graphic Designer Intern",
+    period: "Sep 2023 – Dec 2023",
     description:
-      "Supported the visual and event execution of several projects, including PLN Electric Run and Indonesia Mining Summit.",
+      "Supported the visual and event execution of several projects, including PLN Electric Run 2023, Kompas 100 CEO Forum 2023, Run Hub 2023, and Indonesia Mining Summit.",
   },
   {
+    company: "Stop’N’Go",
     role: "Freelance Graphic Designer",
-    company: "Stop'N'Go",
+    period: "Freelance",
     description:
       "Create social media and marketplace content, along with video editing projects.",
   },
@@ -48,99 +53,85 @@ const tools = [
 
 function About() {
   return (
-    <main className="page about-page">
-      <section className="about-intro">
-        <span className="section-label">A LITTLE ABOUT ME</span>
+    <main className="abt-page">
+      <PageHero
+        lines={["About"]}
+        subtitle="A graphic designer interested in visual communication, graphic exploration, and creative problem solving."
+        variant="pink"
+        flowerX={80}
+        flowerY={38}
+      />
 
-        <h1>
-          About<span>.</span>
-        </h1>
+      <div className="abt-body">
+        <section className="abt-section">
+          <h2 className="abt-label">01 / Profile</h2>
 
-        <p className="about-description">
-          I'm a graphic designer interested in visual communication,
-          graphic exploration, and creative problem solving.
-        </p>
-      </section>
+          <div className="abt-content">
+            <p className="abt-lead">
+              Designing with clarity, curiosity, and purpose.
+            </p>
 
-      <section className="about-section about-profile">
-        <div className="about-section-label">
-          <span>01 / PROFILE</span>
-        </div>
+            <p className="abt-text">
+              My work focuses on creating visual materials for marketing,
+              campaigns, and digital platforms. I enjoy exploring different
+              visual approaches while maintaining clarity, consistency, and
+              attention to detail.
+            </p>
 
-        <div className="about-profile-content">
-          <h2>Designing with clarity, curiosity, and purpose.</h2>
+            <p className="abt-text">
+              Through professional and personal projects, I continue to
+              develop my design skills, explore new ideas, and learn how
+              visual communication can solve problems.
+            </p>
+          </div>
+        </section>
 
-          <p>
-            My work focuses on creating visual materials for marketing,
-            campaigns, and digital platforms. I enjoy exploring different
-            visual approaches while maintaining clarity, consistency,
-            and attention to detail.
-          </p>
+        <section className="abt-section">
+          <h2 className="abt-label">02 / Experience</h2>
 
-          <p>
-            Through professional and personal projects, I continue to
-            develop my design skills, explore new ideas, and learn how
-            visual communication can solve problems.
-          </p>
-        </div>
-      </section>
+          <div className="abt-rows">
+            {experiences.map((item, index) => (
+              <article className="abt-row" key={item.company}>
+                <span className="abt-row-number">
+                  {String(index + 1).padStart(2, "0")}
+                </span>
 
-      <section className="about-section about-experience">
-        <div className="about-section-label">
-          <span>02 / EXPERIENCE</span>
-        </div>
+                <div className="abt-row-main">
+                  <h3>{item.company}</h3>
+                  <span className="abt-row-role">{item.role}</span>
+                </div>
 
-        <div className="about-experience-list">
-          {experiences.map((item, index) => (
-            <article className="about-experience-item" key={item.company}>
-              <span className="about-experience-number">
-                0{index + 1}
-              </span>
+                <p className="abt-row-description">{item.description}</p>
 
-              <div className="about-experience-main">
-                <h3>{item.company}</h3>
-                <span className="about-role">{item.role}</span>
-                <p>{item.description}</p>
-              </div>
-            </article>
-          ))}
-        </div>
-      </section>
+                <span className="abt-row-period">{item.period}</span>
+              </article>
+            ))}
+          </div>
+        </section>
 
-      <section className="about-section about-capabilities">
-        <div className="about-section-label">
-          <span>03 / CAPABILITIES</span>
-        </div>
+        <section className="abt-section">
+          <h2 className="abt-label">03 / Capabilities</h2>
 
-        <div className="about-capabilities-content">
-          <h2>What I do.</h2>
-
-          <ul>
+          <ul className="abt-capabilities">
             {capabilities.map((item, index) => (
               <li key={item}>
-                <span>0{index + 1}</span>
+                <span>{String(index + 1).padStart(2, "0")}</span>
                 {item}
               </li>
             ))}
           </ul>
-        </div>
-      </section>
+        </section>
 
-      <section className="about-section about-tools">
-        <div className="about-section-label">
-          <span>04 / TOOLS</span>
-        </div>
+        <section className="abt-section">
+          <h2 className="abt-label">04 / Tools</h2>
 
-        <div className="about-tools-content">
-          <h2>Tools I work with.</h2>
-
-          <div className="about-tools-list">
+          <div className="abt-tools">
             {tools.map((tool) => (
               <span key={tool}>{tool}</span>
             ))}
           </div>
-        </div>
-      </section>
+        </section>
+      </div>
     </main>
   );
 }
