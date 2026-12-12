@@ -54,3 +54,4 @@ CSS.escape(name)).join(.)}`
 folder-structure.txt
 optimization-final.txt
 /!name.startsWith(layout-editor)
+src/data/layout-backups/

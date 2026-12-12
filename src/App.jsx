@@ -1,10 +1,9 @@
-
 import { Routes, Route, Navigate } from "react-router-dom";
 
 import Navigation from "./components/Navigation";
 import Footer from "./components/Footer";
 import LayoutEditor from "./components/LayoutEditor";
-import LayoutStyleOverrides from "./components/LayoutStyleOverrides";
+import LayoutRuntime from "./components/LayoutRuntime";
 import MediaManager from "./components/MediaManager";
 
 import Home from "./pages/Home";
@@ -13,13 +12,15 @@ import About from "./pages/About";
 import Contact from "./pages/Contact";
 import ProjectGallery from "./pages/ProjectGallery";
 
+import { IS_LAYOUT_FRAME } from "./layout/frame";
+
 import "./styles/responsive.css";
 import "./styles/responsive-final.css";
 
 function App() {
   return (
     <>
-      <LayoutStyleOverrides />
+      <LayoutRuntime />
 
       <Navigation />
 
@@ -40,7 +41,7 @@ function App() {
 
       <Footer />
 
-      {import.meta.env.DEV && (
+      {import.meta.env.DEV && !IS_LAYOUT_FRAME && (
         <>
           <LayoutEditor />
           <MediaManager />

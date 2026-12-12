@@ -1,3378 +1,1121 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useLocation } from "react-router-dom";
 
-import initialSettings from "../data/layoutSettings.json";
+import portfolio from "../data/portfolio";
+import { DEVICES, getDevice } from "../config/breakpoints";
+import { buildLayoutCss } from "../layout/layoutCss";
+import {
+  getPageKey,
+  isSameLayout,
+  isValidValue,
+  makeKey,
+  normalizeLayout,
+  parseKey,
+} from "../layout/layoutSchema";
+
+import PropertyPanel from "./layout-editor/PropertyPanel";
+import {
+  createSelector,
+  describeElement,
+  getElementKind,
+  readComputed,
+  readTranslate,
+} from "./layout-editor/selectors";
 
 import "../styles/layout-editor.css";
 
-
-
-const DEVICE_PREFIX = "__layout_device_";
-
-const FLOWER_SELECTOR = ".home-flower";
-
-
-
-const devices = [
-
-  { id: "desktop", label: "DESKTOP" },
-
-  { id: "tablet", label: "TABLET" },
-
-  { id: "mobile", label: "MOBILE" },
-
+const MAIN_ROUTES = [
+  { label: "Home", path: "/" },
+  { label: "Portfolio", path: "/portfolio" },
+  { label: "About", path: "/about" },
+  { label: "Contact", path: "/contact" },
 ];
 
-
-
-const fontOptions = [
-
-  { label: "Space Grotesk", value: '"Space Grotesk", Arial, sans-serif' },
-
-  { label: "DM Mono", value: '"DM Mono", monospace' },
-
-  { label: "Arial", value: "Arial, sans-serif" },
-
-  { label: "Georgia", value: "Georgia, serif" },
-
-  { label: "Times New Roman", value: '"Times New Roman", serif' },
-
-  { label: "Courier New", value: '"Courier New", monospace' },
-
-  { label: "System UI", value: "system-ui, sans-serif" },
-
-];
-
-
-
-function getDeviceType() {
-  const viewportWidth = window.innerWidth;
-
-  if (viewportWidth <= 600) return "mobile";
-  if (viewportWidth <= 900) return "tablet";
-
-  return "desktop";
-}
-
-
-
-function getDeviceKey(device, selector) {
-
-  if (device === "desktop") return selector;
-
-
-
-  return `${DEVICE_PREFIX}${device}__::${selector}`;
-
-}
-
-
-
-function getDeviceSettings(allSettings, device) {
-
-  const result = {};
-
-  const prefix = `${DEVICE_PREFIX}${device}__::`;
-
-
-
-  Object.entries(allSettings || {}).forEach(([key, value]) => {
-
-    if (key.startsWith(DEVICE_PREFIX)) {
-
-      if (key.startsWith(prefix)) {
-
-        result[key.slice(prefix.length)] = value;
-
-      }
-
-
-
-      return;
-
-    }
-
-
-
-    result[key] = value;
-
-  });
-
-
-
-  return result;
-
-}
-
-
-
-function getDeviceOverride(allSettings, device, selector) {
-
-  const key = getDeviceKey(device, selector);
-
-
-
-  return allSettings[key] || {};
-
-}
-
-
-
-function createSelector(element) {
-
-  if (element.id) {
-
-    return `#${CSS.escape(element.id)}`;
-
-  }
-
-
-
-  const parts = [];
-
-  let current = element;
-
-
-
-  while (
-
-    current &&
-
-    current !== document.body &&
-
-    current !== document.documentElement
-
-  ) {
-
-    let part = current.tagName.toLowerCase();
-
-
-
-    const classes = [...current.classList].filter(
-
-      (name) => !name.startsWith("layout-editor")
-
-    );
-
-
-
-    if (classes.length) {
-
-      part += `.${classes.map((name) => CSS.escape(name)).join(".")}`;
-
-    }
-
-
-
-    const parent = current.parentElement;
-
-
-
-    if (parent) {
-
-      const siblings = [...parent.children].filter(
-
-        (child) => child.tagName === current.tagName
-
-      );
-
-
-
-      if (siblings.length > 1) {
-
-        part += `:nth-of-type(${siblings.indexOf(current) + 1})`;
-
-      }
-
-    }
-
-
-
-    parts.unshift(part);
-
-    current = parent;
-
-  }
-
-
-
-  return `body > ${parts.join(" > ")}`;
-
-}
-
-
-
-function getTextNodes(element) {
-
-  const walker = document.createTreeWalker(
-
-    element,
-
-    NodeFilter.SHOW_TEXT
-
-  );
-
-
-
-  const nodes = [];
-
-  let node;
-
-
-
-  while ((node = walker.nextNode())) {
-
-    nodes.push(node);
-
-  }
-
-
-
-  return nodes;
-
-}
-
-
-
-function splitTextByWeights(text, nodes) {
-
-  if (!nodes.length) return [];
-
-
-
-  const contentIndexes = nodes
-
-    .map((node, index) => ({
-
-      index,
-
-      weight: (node.textContent.match(/\S+/g) || []).length,
-
+const GALLERY_ROUTES = portfolio.flatMap((company) =>
+  company.categories.flatMap((category) =>
+    category.subcategories.map((subcategory) => ({
+      label: `${company.name} · ${subcategory.label}`,
+      path: `/portfolio/${company.slug}/${category.id}/${subcategory.id}`,
     }))
+  )
+);
 
-    .filter((item) => item.weight > 0);
+const FRAME_STYLE = `
+  [data-le-hover] { outline: 1px dashed #00cc00 !important; outline-offset: 2px !important; }
+  [data-le-selected] { outline: 2px solid #00cc00 !important; outline-offset: 3px !important; }
+  [data-le-moving] { cursor: grabbing !important; user-select: none !important; }
+`;
 
+function readFramePath(frameWindow) {
+  const hash = frameWindow.location.hash.replace(/^#/, "");
 
+  return hash.split("?")[0] || "/";
+}
 
-  if (!contentIndexes.length) {
-
-    return nodes.map((_, index) => (index === 0 ? text : ""));
-
-  }
-
-
-
-  const words = text.match(/\S+\s\*/g) || [];
-
-
-
-  const totalWeight = contentIndexes.reduce(
-
-    (total, item) => total + item.weight,
-
-    0
-
+function isTypingTarget(target) {
+  return Boolean(
+    target &&
+      target.tagName &&
+      /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName) &&
+      target.type !== "color" &&
+      target.type !== "range"
   );
-
-
-
-  const result = nodes.map((node) =>
-
-    /^\s\*$/.test(node.textContent) ? node.textContent : ""
-
-  );
-
-
-
-  let wordIndex = 0;
-
-  let accumulatedWeight = 0;
-
-
-
-  contentIndexes.forEach((item, index) => {
-
-    accumulatedWeight += item.weight;
-
-
-
-    const targetIndex =
-
-      index === contentIndexes.length - 1
-
-        ? words.length
-
-        : Math.round(
-
-            (accumulatedWeight / totalWeight) * words.length
-
-          );
-
-
-
-    result[item.index] = words
-
-      .slice(wordIndex, targetIndex)
-
-      .join("");
-
-
-
-    wordIndex = targetIndex;
-
-  });
-
-
-
-  return result;
-
 }
-
-
-
-function getComputedValues(element) {
-
-  const style = window.getComputedStyle(element);
-
-
-
-  const translateValues =
-
-    (element.style.translate || "0px 0px").match(
-
-      /-?\d+(?:\.\d+)?/g
-
-    ) || [];
-
-
-
-  return {
-
-    fontSize: style.fontSize,
-
-    fontFamily: style.fontFamily,
-
-    fontWeight: style.fontWeight,
-
-    lineHeight: style.lineHeight,
-
-    letterSpacing: style.letterSpacing,
-
-
-
-    marginTop: style.marginTop,
-
-    marginBottom: style.marginBottom,
-
-    marginLeft: style.marginLeft,
-
-    marginRight: style.marginRight,
-
-
-
-    padding: style.padding,
-
-
-
-    width: style.width,
-
-    height: style.height,
-
-    minWidth: style.minWidth,
-
-    maxWidth: style.maxWidth,
-
-    minHeight: style.minHeight,
-
-    maxHeight: style.maxHeight,
-
-
-
-    textAlign: style.textAlign,
-
-    color: style.color,
-
-    backgroundColor: style.backgroundColor,
-
-
-
-    translateX: `${Number(translateValues[0]) || 0}px`,
-
-    translateY: `${Number(translateValues[1]) || 0}px`,
-
-  };
-
-}
-
-
-
-function numericValue(value) {
-
-  if (value === undefined || value === null) return "";
-
-
-
-  const parsed = parseFloat(value);
-
-
-
-  return Number.isFinite(parsed) ? parsed : "";
-
-}
-
-
-
-function getElementLabel(selector) {
-
-  try {
-
-    const element = document.querySelector(selector);
-
-
-
-    if (!element) return selector;
-
-
-
-    const className =
-
-      typeof element.className === "string"
-
-        ? element.className.trim().split(/\s+/)[0]
-
-        : "";
-
-
-
-    return [
-
-      element.tagName.toLowerCase(),
-
-      element.id ? `#${element.id}` : "",
-
-      className ? `.${className}` : "",
-
-    ].join("");
-
-  } catch {
-
-    return selector;
-
-  }
-
-}
-
-
 
 function LayoutEditor() {
+  const location = useLocation();
 
   const [isOpen, setIsOpen] = useState(false);
+  const [loading, setLoading] = useState(false);
 
+  const [layout, setLayout] = useState(null);
+  const [saved, setSaved] = useState(null);
+
+  const [past, setPast] = useState([]);
+  const [future, setFuture] = useState([]);
+
+  const [device, setDevice] = useState("desktop");
+  const [widths, setWidths] = useState(() =>
+    Object.fromEntries(DEVICES.map((item) => [item.id, item.initial]))
+  );
+  const [widthText, setWidthText] = useState("");
+
+  const [frameSrc, setFrameSrc] = useState("");
+  const [frameDoc, setFrameDoc] = useState(null);
+  const [route, setRoute] = useState("/");
+  const [browseMode, setBrowseMode] = useState(false);
+
+  const [selected, setSelected] = useState(null);
+  const [computed, setComputed] = useState({});
   const [moveMode, setMoveMode] = useState(false);
 
-
-
-  const [selectedElement, setSelectedElement] = useState(null);
-
-  const [selector, setSelector] = useState("");
-
-
-
-  const [activeDevice, setActiveDevice] = useState(getDeviceType);
-
-  const activeDeviceRef = useRef(activeDevice);
-
-  const [settings, setSettings] = useState(initialSettings);
-
-
-
-  const [draft, setDraft] = useState({});
-
-  const [computed, setComputed] = useState({});
-
-
-
-  const [undoStack, setUndoStack] = useState([]);
-
-  const [redoStack, setRedoStack] = useState([]);
-
-
-
+  const [stage, setStage] = useState({ width: 900, height: 600 });
   const [status, setStatus] = useState("");
 
-  const [widgetPosition, setWidgetPosition] = useState(null);
+  const iframeRef = useRef(null);
+  const stageRef = useRef(null);
+  const fileInputRef = useRef(null);
+  const resizeRef = useRef(null);
 
-  const [toggleScale, setToggleScale] = useState(1);
+  const layoutRef = useRef(null);
+  const deviceRef = useRef("desktop");
+  const selectedRef = useRef(null);
+  const browseRef = useRef(false);
+  const lastEditRef = useRef({ key: null, time: 0 });
+  const suppressClickRef = useRef(false);
+  const selectElementRef = useRef(null);
+  const actionsRef = useRef({});
 
-  const [showHiddenList, setShowHiddenList] = useState(true);
+  const deviceInfo = getDevice(device);
+  const width = widths[device];
 
+  const dirty = Boolean(saved && layout && !isSameLayout(saved, layout));
 
+  /* =========================================
+     HISTORY
+     ========================================= */
 
-  useEffect(() => {
-    function syncDeviceWithViewport() {
-      const nextDevice = getDeviceType();
+  const commit = useCallback((next, coalesceKey) => {
+    const now = Date.now();
+    const last = lastEditRef.current;
 
-      if (activeDeviceRef.current === nextDevice) return;
+    const coalesce =
+      coalesceKey && last.key === coalesceKey && now - last.time < 900;
 
-      activeDeviceRef.current = nextDevice;
-      setActiveDevice(nextDevice);
-      setMoveMode(false);
+    if (!coalesce) {
+      const previous = layoutRef.current;
+
+      setPast((stack) => [...stack.slice(-49), previous]);
     }
 
-    window.addEventListener("resize", syncDeviceWithViewport);
-    window.addEventListener("orientationchange", syncDeviceWithViewport);
+    lastEditRef.current = { key: coalesceKey || null, time: now };
 
-    return () => {
-      window.removeEventListener("resize", syncDeviceWithViewport);
-      window.removeEventListener("orientationchange", syncDeviceWithViewport);
-    };
+    setFuture([]);
+    layoutRef.current = next;
+    setLayout(next);
   }, []);
 
-  useEffect(() => {
-    if (!isOpen) return;
+  const applyProps = useCallback(
+    (key, changes) => {
+      const current = layoutRef.current;
 
-    if (!selectedElement || !selector) {
-      setDraft({});
-      setComputed({});
-      return;
-    }
+      if (!current) return;
 
-    const frame = window.requestAnimationFrame(() => {
-      setDraft(
-        getDeviceSettings(settings, activeDevice)[selector] || {}
-      );
-      setComputed(getComputedValues(selectedElement));
-    });
+      const deviceId = deviceRef.current;
+      const nextDevice = { ...current[deviceId] };
+      const entry = { ...(nextDevice[key] || {}) };
 
-    return () => window.cancelAnimationFrame(frame);
-  }, [activeDevice, isOpen, selectedElement, selector, settings]);
+      let touched = false;
 
+      Object.entries(changes).forEach(([property, value]) => {
+        if (value === "" || value === undefined || value === null) {
+          if (property in entry) {
+            delete entry[property];
+            touched = true;
+          }
 
+          return;
+        }
 
-  const panelRef = useRef(null);
+        if (!isValidValue(property, value)) return;
 
-  const dragRef = useRef(null);
+        entry[property] = value;
+        touched = true;
+      });
 
-  const widgetRef = useRef(null);
+      if (!touched) return;
 
-
-
-  const activeSettings = getDeviceSettings(
-
-    settings,
-
-    activeDevice
-
-  );
-
-
-
-  const hiddenElements = Object.entries(activeSettings).filter(
-
-    ([, value]) => value?.hidden === true
-
-  );
-
-
-
-  const flowerElement =
-
-    document.querySelector(FLOWER_SELECTOR);
-
-
-
-  const flowerComputed = flowerElement
-
-    ? getComputedValues(flowerElement)
-
-    : {};
-
-
-
-  const flowerDraft = getDeviceOverride(
-
-    settings,
-
-    activeDevice,
-
-    FLOWER_SELECTOR
-
-  );
-
-
-
-  useEffect(() => {
-
-    window.dispatchEvent(
-
-      new CustomEvent("layout-editor-settings", {
-
-        detail: {
-
-          settings,
-
-          previewDevice: isOpen ? activeDevice : null,
-
-        },
-
-      })
-
-    );
-
-  }, [settings, activeDevice, isOpen]);
-
-
-
-  function updateSettings(
-
-    nextSettings,
-
-    message = "Perubahan belum disimpan."
-
-  ) {
-
-    setUndoStack((previous) => [
-
-      ...previous,
-
-      settings,
-
-    ]);
-
-
-
-    setRedoStack([]);
-
-    setSettings(nextSettings);
-
-
-
-    if (selector) {
-
-      setDraft(
-
-        getDeviceSettings(nextSettings, activeDevice)[selector] || {}
-
-      );
-
-    }
-
-
-
-    setStatus(message);
-
-  }
-
-
-
-  function updateSelectorStyle(
-
-    targetSelector,
-
-    property,
-
-    value
-
-  ) {
-
-    if (!targetSelector) return;
-
-
-
-    const key = getDeviceKey(
-
-      activeDevice,
-
-      targetSelector
-
-    );
-
-
-
-    const current = getDeviceOverride(
-
-      settings,
-
-      activeDevice,
-
-      targetSelector
-
-    );
-
-
-
-    const nextDraft = { ...current };
-
-
-
-    if (value === "" || value === undefined) {
-
-      delete nextDraft[property];
-
-    } else {
-
-      nextDraft[property] = value;
-
-    }
-
-
-
-    updateSettings({
-
-      ...settings,
-
-      [key]: nextDraft,
-
-    });
-
-  }
-
-
-
-  function updateStyle(property, value) {
-
-    if (!selector) return;
-
-
-
-    updateSelectorStyle(selector, property, value);
-
-  }
-
-
-
-  function updateText(value) {
-
-    if (!selector || !selectedElement) return;
-
-
-
-    const nodes = getTextNodes(selectedElement);
-
-
-
-    const currentSettings = getDeviceOverride(
-
-      settings,
-
-      activeDevice,
-
-      selector
-
-    );
-
-
-
-    const nextDraft = {
-
-      ...currentSettings,
-
-      textContent: value,
-
-    };
-
-
-
-    if (nodes.length) {
-
-      nextDraft.textParts = splitTextByWeights(
-
-        value,
-
-        nodes
-
-      );
-
-    } else {
-
-      delete nextDraft.textParts;
-
-    }
-
-
-
-    const key = getDeviceKey(activeDevice, selector);
-
-
-
-    updateSettings({
-
-      ...settings,
-
-      [key]: nextDraft,
-
-    });
-
-  }
-
-
-
-  function selectElement(element) {
-
-    if (!element || element.closest(".layout-editor-root")) {
-
-      return;
-
-    }
-
-
-
-    const nextSelector = createSelector(element);
-
-
-
-    selectedElement?.removeAttribute(
-
-      "data-layout-editor-selected"
-
-    );
-
-
-
-    element.setAttribute(
-
-      "data-layout-editor-selected",
-
-      "true"
-
-    );
-
-
-
-    setSelectedElement(element);
-
-    setSelector(nextSelector);
-
-
-
-    setDraft(
-
-      getDeviceSettings(settings, activeDevice)[nextSelector] || {}
-
-    );
-
-
-
-    setComputed(getComputedValues(element));
-
-    setStatus("Elemen berhasil dipilih.");
-
-  }
-
-
-
-  function changeDevice(device) {
-
-    activeDeviceRef.current = device;
-    setActiveDevice(device);
-
-    setMoveMode(false);
-
-
-
-    if (selectedElement && selector) {
-
-      setDraft(
-
-        getDeviceSettings(settings, device)[selector] || {}
-
-      );
-
-
-
-      setComputed(getComputedValues(selectedElement));
-
-    }
-
-
-
-    setStatus(
-
-      `Mode pengeditan: ${device.toUpperCase()}.`
-
-    );
-
-  }
-
-
-
-  function restoreHiddenElement(hiddenSelector) {
-
-    const key = getDeviceKey(
-
-      activeDevice,
-
-      hiddenSelector
-
-    );
-
-
-
-    const current = getDeviceOverride(
-
-      settings,
-
-      activeDevice,
-
-      hiddenSelector
-
-    );
-
-
-
-    const nextDraft = { ...current };
-
-
-
-    delete nextDraft.hidden;
-
-
-
-    const nextSettings = { ...settings };
-
-
-
-    if (Object.keys(nextDraft).length) {
-
-      nextSettings[key] = nextDraft;
-
-    } else {
-
-      delete nextSettings[key];
-
-    }
-
-
-
-    updateSettings(
-
-      nextSettings,
-
-      "Elemen berhasil ditampilkan kembali."
-
-    );
-
-
-
-    if (selector === hiddenSelector) {
-
-      setDraft(nextDraft);
-
-    }
-
-  }
-
-
-
-  function hideSelectedElement() {
-
-    if (!selector) return;
-
-
-
-    const current = getDeviceOverride(
-
-      settings,
-
-      activeDevice,
-
-      selector
-
-    );
-
-
-
-    const key = getDeviceKey(activeDevice, selector);
-
-
-
-    const nextDraft = {
-
-      ...current,
-
-      hidden: true,
-
-    };
-
-
-
-    updateSettings(
-
-      {
-
-        ...settings,
-
-        [key]: nextDraft,
-
-      },
-
-      "Elemen disembunyikan. Perubahan belum disimpan."
-
-    );
-
-
-
-    setDraft(nextDraft);
-
-  }
-
-
-
-  function showSelectedElement() {
-
-    if (selector) {
-
-      restoreHiddenElement(selector);
-
-    }
-
-  }
-
-
-
-  useEffect(() => {
-
-    if (!isOpen) return;
-
-
-
-    function handleClick(event) {
-
-      const target =
-
-        event.target instanceof Element
-
-          ? event.target
-
-          : event.target?.parentElement;
-
-
-
-      if (!target) return;
-
-
-
-      if (target.closest(".layout-editor-root")) {
-
-        return;
-
-      }
-
-
-
-      let element = target;
-
-
-
-      if (element instanceof SVGElement) {
-
-        element = element.parentElement;
-
-      }
-
-
+      // z-index hanya bekerja pada elemen yang berposisi.
+      const sel = selectedRef.current;
 
       if (
-
-        !element ||
-
-        element === document.body ||
-
-        element === document.documentElement
-
+        changes.zIndex &&
+        entry.position === undefined &&
+        sel &&
+        sel.key === key
       ) {
+        const position = sel.element.ownerDocument.defaultView
+          .getComputedStyle(sel.element)
+          .position;
 
-        return;
-
+        if (position === "static") entry.position = "relative";
       }
 
-
-
-      event.preventDefault();
-
-      event.stopPropagation();
-
-
-
-      selectElement(element);
-
-    }
-
-
-
-    document.addEventListener(
-
-      "click",
-
-      handleClick,
-
-      true
-
-    );
-
-
-
-    return () => {
-
-      document.removeEventListener(
-
-        "click",
-
-        handleClick,
-
-        true
-
-      );
-
-    };
-
-  }, [
-
-    isOpen,
-
-    selectedElement,
-
-    settings,
-
-    activeDevice,
-
-  ]);
-
-
-
-  useEffect(() => {
-
-    if (!moveMode || !selectedElement || !isOpen) {
-
-      return;
-
-    }
-
-
-
-    function handlePointerDown(event) {
-
-      if (panelRef.current?.contains(event.target)) {
-
-        return;
-
+      if (Object.keys(entry).length) {
+        nextDevice[key] = entry;
+      } else {
+        delete nextDevice[key];
       }
 
-
-
-      if (event.button !== 0) return;
-
-
-
-      const target =
-
-        event.target instanceof Element
-
-          ? event.target
-
-          : event.target?.parentElement;
-
-
-
-      if (!target || !selectedElement.contains(target)) {
-
-        return;
-
-      }
-
-
-
-      const translateValues =
-
-        (selectedElement.style.translate || "0px 0px").match(
-
-          /-?\d+(?:\.\d+)?/g
-
-        ) || [];
-
-
-
-      dragRef.current = {
-
-        startX: event.clientX,
-
-        startY: event.clientY,
-
-
-
-        baseX: Number(translateValues[0]) || 0,
-
-        baseY: Number(translateValues[1]) || 0,
-
-
-
-        currentX: Number(translateValues[0]) || 0,
-
-        currentY: Number(translateValues[1]) || 0,
-
-
-
-        moved: false,
-
-        originalTranslate: selectedElement.style.translate,
-
-      };
-
-
-
-      selectedElement.setAttribute(
-
-        "data-layout-editor-moving",
-
-        "true"
-
+      commit(
+        { ...current, [deviceId]: nextDevice },
+        `${deviceId}|${key}|${Object.keys(changes).join(",")}`
       );
+    },
+    [commit]
+  );
 
+  const undo = useCallback(() => {
+    setPast((stack) => {
+      if (!stack.length) return stack;
 
+      const previous = stack[stack.length - 1];
 
-      event.preventDefault();
+      setFuture((items) => [...items, layoutRef.current]);
 
-    }
+      layoutRef.current = previous;
+      setLayout(previous);
+      lastEditRef.current = { key: null, time: 0 };
 
-
-
-    function handlePointerMove(event) {
-
-      if (!dragRef.current) return;
-
-
-
-      const drag = dragRef.current;
-
-
-
-      const deltaX = event.clientX - drag.startX;
-
-      const deltaY = event.clientY - drag.startY;
-
-
-
-      if (Math.abs(deltaX) + Math.abs(deltaY) > 3) {
-
-        drag.moved = true;
-
-      }
-
-
-
-      drag.currentX = drag.baseX + deltaX;
-
-      drag.currentY = drag.baseY + deltaY;
-
-
-
-      selectedElement.style.translate =
-
-        `${drag.currentX}px ${drag.currentY}px`;
-
-    }
-
-
-
-    function handlePointerUp() {
-
-      if (!dragRef.current) return;
-
-
-
-      const drag = dragRef.current;
-
-      dragRef.current = null;
-
-
-
-      selectedElement.removeAttribute(
-
-        "data-layout-editor-moving"
-
-      );
-
-
-
-      if (!drag.moved) {
-
-        selectedElement.style.translate =
-
-          drag.originalTranslate || "";
-
-
-
-        return;
-
-      }
-
-
-
-      const currentStyle =
-
-        window.getComputedStyle(selectedElement);
-
-
-
-      const marginTop =
-
-        parseFloat(currentStyle.marginTop) || 0;
-
-
-
-      const marginLeft =
-
-        parseFloat(currentStyle.marginLeft) || 0;
-
-
-
-      const current = getDeviceOverride(
-
-        settings,
-
-        activeDevice,
-
-        selector
-
-      );
-
-
-
-      const nextDraft = {
-
-        ...current,
-
-        marginTop: `${marginTop + drag.currentY}px`,
-
-        marginLeft: `${marginLeft + drag.currentX}px`,
-
-      };
-
-
-
-      delete nextDraft.translateX;
-
-      delete nextDraft.translateY;
-
-
-
-      selectedElement.style.translate = "";
-
-
-
-      const key = getDeviceKey(
-
-        activeDevice,
-
-        selector
-
-      );
-
-
-
-      setUndoStack((previous) => [
-
-        ...previous,
-
-        settings,
-
-      ]);
-
-
-
-      setRedoStack([]);
-
-      setDraft(nextDraft);
-
-
-
-      setSettings((previous) => ({
-
-        ...previous,
-
-        [key]: nextDraft,
-
-      }));
-
-
-
-      setComputed(getComputedValues(selectedElement));
-
-
-
-      setStatus(
-
-        "Posisi elemen diperbarui. Simpan perubahan."
-
-      );
-
-    }
-
-
-
-    document.addEventListener(
-
-      "pointerdown",
-
-      handlePointerDown,
-
-      true
-
-    );
-
-
-
-    window.addEventListener(
-
-      "pointermove",
-
-      handlePointerMove
-
-    );
-
-
-
-    window.addEventListener(
-
-      "pointerup",
-
-      handlePointerUp
-
-    );
-
-
-
-    return () => {
-
-      document.removeEventListener(
-
-        "pointerdown",
-
-        handlePointerDown,
-
-        true
-
-      );
-
-
-
-      window.removeEventListener(
-
-        "pointermove",
-
-        handlePointerMove
-
-      );
-
-
-
-      window.removeEventListener(
-
-        "pointerup",
-
-        handlePointerUp
-
-      );
-
-
-
-      if (dragRef.current) {
-
-        selectedElement.style.translate =
-
-          dragRef.current.originalTranslate || "";
-
-      }
-
-
-
-      selectedElement.removeAttribute(
-
-        "data-layout-editor-moving"
-
-      );
-
-
-
-      dragRef.current = null;
-
-    };
-
-  }, [
-
-    moveMode,
-
-    selectedElement,
-
-    selector,
-
-    draft,
-
-    settings,
-
-    isOpen,
-
-    activeDevice,
-
-  ]);
-
-
-
-  useEffect(() => {
-
-    function handlePointerMove(event) {
-
-      if (
-
-        !widgetRef.current ||
-
-        !dragRef.current?.widget
-
-      ) {
-
-        return;
-
-      }
-
-
-
-      const drag = dragRef.current;
-
-
-
-      const x = Math.max(
-
-        0,
-
-        Math.min(
-
-          window.innerWidth - 80,
-
-          drag.left + event.clientX - drag.startX
-
-        )
-
-      );
-
-
-
-      const y = Math.max(
-
-        0,
-
-        Math.min(
-
-          window.innerHeight - 50,
-
-          drag.top + event.clientY - drag.startY
-
-        )
-
-      );
-
-
-
-      setWidgetPosition({ x, y });
-
-    }
-
-
-
-    function handlePointerUp() {
-
-      if (dragRef.current?.widget) {
-
-        dragRef.current = null;
-
-      }
-
-    }
-
-
-
-    window.addEventListener(
-
-      "pointermove",
-
-      handlePointerMove
-
-    );
-
-
-
-    window.addEventListener(
-
-      "pointerup",
-
-      handlePointerUp
-
-    );
-
-
-
-    return () => {
-
-      window.removeEventListener(
-
-        "pointermove",
-
-        handlePointerMove
-
-      );
-
-
-
-      window.removeEventListener(
-
-        "pointerup",
-
-        handlePointerUp
-
-      );
-
-    };
-
+      return stack.slice(0, -1);
+    });
   }, []);
 
+  const redo = useCallback(() => {
+    setFuture((stack) => {
+      if (!stack.length) return stack;
 
+      const next = stack[stack.length - 1];
 
-  function startWidgetDrag(event) {
+      setPast((items) => [...items, layoutRef.current]);
 
-    if (event.button !== 0) return;
+      layoutRef.current = next;
+      setLayout(next);
+      lastEditRef.current = { key: null, time: 0 };
 
+      return stack.slice(0, -1);
+    });
+  }, []);
 
+  /* =========================================
+     OPEN / CLOSE / SAVE
+     ========================================= */
 
-    if (
+  async function openEditor() {
+    const path = location.pathname || "/";
 
-      event.target.closest(
-
-        "button:not(.layout-editor-drag-handle)"
-
-      )
-
-    ) {
-
-      return;
-
-    }
-
-
-
-    const rect =
-
-      widgetRef.current.getBoundingClientRect();
-
-
-
-    dragRef.current = {
-
-      widget: true,
-
-      startX: event.clientX,
-
-      startY: event.clientY,
-
-      left: rect.left,
-
-      top: rect.top,
-
-    };
-
-
-
-    event.preventDefault();
-
-  }
-
-
-
-  function undo() {
-
-    if (!undoStack.length) return;
-
-
-
-    const previous =
-
-      undoStack[undoStack.length - 1];
-
-
-
-    setRedoStack((stack) => [
-
-      ...stack,
-
-      settings,
-
-    ]);
-
-
-
-    setUndoStack((stack) => stack.slice(0, -1));
-
-    setSettings(previous);
-
-
-
-    setDraft(
-
-      selector
-
-        ? getDeviceSettings(previous, activeDevice)[selector] || {}
-
-        : {}
-
+    setIsOpen(true);
+    setLoading(true);
+    setStatus("");
+    setRoute(path);
+    setFrameSrc(
+      `${window.location.origin}${window.location.pathname}?layout-frame=1#${path}`
     );
-
-
-
-    setStatus("Undo berhasil.");
-
-  }
-
-
-
-  function redo() {
-
-    if (!redoStack.length) return;
-
-
-
-    const next =
-
-      redoStack[redoStack.length - 1];
-
-
-
-    setUndoStack((stack) => [
-
-      ...stack,
-
-      settings,
-
-    ]);
-
-
-
-    setRedoStack((stack) => stack.slice(0, -1));
-
-    setSettings(next);
-
-
-
-    setDraft(
-
-      selector
-
-        ? getDeviceSettings(next, activeDevice)[selector] || {}
-
-        : {}
-
-    );
-
-
-
-    setStatus("Redo berhasil.");
-
-  }
-
-
-
-  function resetSelected() {
-
-    if (!selector) return;
-
-
-
-    const next = { ...settings };
-
-
-
-    delete next[
-
-      getDeviceKey(activeDevice, selector)
-
-    ];
-
-
-
-    updateSettings(
-
-      next,
-
-      "Pengaturan elemen pada perangkat ini direset."
-
-    );
-
-
-
-    selectedElement?.removeAttribute(
-
-      "data-layout-editor-selected"
-
-    );
-
-
-
-    setSelectedElement(null);
-
-    setSelector("");
-
-    setDraft({});
-
-    setMoveMode(false);
-
-  }
-
-
-
-  function resetAll() {
-
-    const next = { ...settings };
-
-
-
-    if (activeDevice === "desktop") {
-
-      Object.keys(next).forEach((key) => {
-
-        if (!key.startsWith(DEVICE_PREFIX)) {
-
-          delete next[key];
-
-        }
-
-      });
-
-    } else {
-
-      const prefix =
-
-        `${DEVICE_PREFIX}${activeDevice}__::`;
-
-
-
-      Object.keys(next).forEach((key) => {
-
-        if (key.startsWith(prefix)) {
-
-          delete next[key];
-
-        }
-
-      });
-
-    }
-
-
-
-    updateSettings(
-
-      next,
-
-      `Pengaturan ${activeDevice} direset.`
-
-    );
-
-
-
-    selectedElement?.removeAttribute(
-
-      "data-layout-editor-selected"
-
-    );
-
-
-
-    setSelectedElement(null);
-
-    setSelector("");
-
-    setDraft({});
-
-    setMoveMode(false);
-
-  }
-
-
-
-  function resetFlower() {
-
-    const next = { ...settings };
-
-
-
-    delete next[
-
-      getDeviceKey(activeDevice, FLOWER_SELECTOR)
-
-    ];
-
-
-
-    updateSettings(
-
-      next,
-
-      "Pengaturan bunga berhasil direset."
-
-    );
-
-  }
-
-
-
-  async function saveSettings() {
 
     try {
+      const response = await fetch("/__layout-editor/load");
+      const result = await response.json();
 
-      setStatus("Menyimpan pengaturan...");
+      if (!response.ok || !result.success) {
+        throw new Error(result.message || "Gagal memuat layout.");
+      }
 
+      const normalized = normalizeLayout(result.data);
 
+      layoutRef.current = normalized;
+      setSaved(normalized);
+      setLayout(normalized);
+      setPast([]);
+      setFuture([]);
+    } catch (error) {
+      setStatus(error.message || "Gagal memuat layout.");
+    }
 
-      const response = await fetch(
+    setLoading(false);
+  }
 
-        "/__layout-editor/save",
+  function closeEditor() {
+    if (
+      dirty &&
+      !window.confirm("Ada perubahan yang belum disimpan. Tutup dan buang?")
+    ) {
+      return;
+    }
 
-        {
+    setIsOpen(false);
+    setFrameDoc(null);
+    setSelected(null);
+    selectedRef.current = null;
+    setMoveMode(false);
+    setLayout(null);
+    setSaved(null);
+    layoutRef.current = null;
+  }
 
-          method: "POST",
+  const save = useCallback(async () => {
+    if (!layoutRef.current) return;
 
-          headers: {
+    try {
+      setStatus("Menyimpan...");
 
-            "Content-Type": "application/json",
-
-          },
-
-          body: JSON.stringify(settings),
-
-        }
-
-      );
-
-
+      const response = await fetch("/__layout-editor/save", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(layoutRef.current),
+      });
 
       const result = await response.json();
 
-
-
       if (!response.ok || !result.success) {
-
-        throw new Error(
-
-          result.message || "Gagal menyimpan."
-
-        );
-
+        throw new Error(result.message || "Gagal menyimpan.");
       }
 
-
+      layoutRef.current = result.layout;
+      setLayout(result.layout);
+      setSaved(result.layout);
 
       setStatus(
-
-        "Berhasil disimpan ke layoutSettings.json."
-
+        result.backup
+          ? `Tersimpan. Backup sebelumnya: ${result.backup}`
+          : "Tersimpan."
       );
-
     } catch (error) {
+      setStatus(error.message || "Terjadi kesalahan saat menyimpan.");
+    }
+  }, []);
 
-      setStatus(
+  function discardChanges() {
+    if (!dirty) return;
 
-        error.message ||
+    if (!window.confirm("Buang semua perubahan yang belum disimpan?")) return;
 
-          "Terjadi kesalahan saat menyimpan."
+    commit(saved);
+    setStatus("Perubahan dibuang.");
+  }
 
-      );
+  function resetElement() {
+    const sel = selectedRef.current;
 
+    if (!sel) return;
+
+    const current = layoutRef.current;
+    const nextDevice = { ...current[device] };
+
+    delete nextDevice[sel.key];
+
+    commit({ ...current, [device]: nextDevice });
+    setStatus("Elemen dikembalikan ke default untuk perangkat ini.");
+  }
+
+  function resetDevice() {
+    if (
+      !window.confirm(
+        `Kembalikan SEMUA pengaturan ${deviceInfo.label} ke default? Perangkat lain tidak berubah.`
+      )
+    ) {
+      return;
     }
 
+    commit({ ...layoutRef.current, [device]: {} });
+    setStatus(`${deviceInfo.label} direset. Perangkat lain tidak berubah.`);
   }
 
+  function copyFromDesktop() {
+    if (device === "desktop") return;
 
+    if (
+      !window.confirm(
+        `Timpa pengaturan ${deviceInfo.label} dengan salinan Desktop?`
+      )
+    ) {
+      return;
+    }
 
-  function closeEditor() {
+    const copy = JSON.parse(JSON.stringify(layoutRef.current.desktop));
 
-    selectedElement?.removeAttribute(
-
-      "data-layout-editor-selected"
-
-    );
-
-
-
-    setSelectedElement(null);
-
-    setSelector("");
-
-    setMoveMode(false);
-
-    setIsOpen(false);
-
-    setStatus("");
-
+    commit({ ...layoutRef.current, [device]: copy });
+    setStatus(`Pengaturan Desktop disalin ke ${deviceInfo.label}.`);
   }
 
+  function exportLayout() {
+    const blob = new Blob([JSON.stringify(layoutRef.current, null, 2)], {
+      type: "application/json",
+    });
 
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
 
-  function numberField(
+    link.href = url;
+    link.download = "itsamuro-layout.json";
+    link.click();
 
-    label,
-
-    property,
-
-    unit = "px",
-
-    step = "1"
-
-  ) {
-
-    const value =
-
-      draft[property] ?? computed[property];
-
-
-
-    return (
-
-      <label
-
-        className="layout-editor-field"
-
-        key={property}
-
-      >
-
-        <span>{label}</span>
-
-
-
-        <div className="layout-editor-input-wrap">
-
-          <input
-
-            type="number"
-
-            step={step}
-
-            value={numericValue(value)}
-
-            onChange={(event) => {
-
-              const inputValue = event.target.value;
-
-
-
-              updateStyle(
-
-                property,
-
-                inputValue === ""
-
-                  ? ""
-
-                  : `${inputValue}${unit}`
-
-              );
-
-            }}
-
-          />
-
-
-
-          <small>{unit || "—"}</small>
-
-        </div>
-
-      </label>
-
-    );
-
+    URL.revokeObjectURL(url);
   }
 
+  function importLayout(event) {
+    const file = event.target.files?.[0];
 
+    event.target.value = "";
 
-  function flowerNumberField(
+    if (!file) return;
 
-    label,
+    const reader = new FileReader();
 
-    property,
+    reader.onload = () => {
+      try {
+        const next = normalizeLayout(JSON.parse(String(reader.result)));
 
-    unit = "px",
-
-    step = "1"
-
-  ) {
-
-    const value =
-
-      flowerDraft[property] ??
-
-      flowerComputed[property];
-
-
-
-    return (
-
-      <label
-
-        className="layout-editor-field"
-
-        key={`flower-${property}`}
-
-      >
-
-        <span>{label}</span>
-
-
-
-        <div className="layout-editor-input-wrap">
-
-          <input
-
-            type="number"
-
-            step={step}
-
-            value={numericValue(value)}
-
-            onChange={(event) => {
-
-              const inputValue = event.target.value;
-
-
-
-              updateSelectorStyle(
-
-                FLOWER_SELECTOR,
-
-                property,
-
-                inputValue === ""
-
-                  ? ""
-
-                  : unit
-
-                    ? `${inputValue}${unit}`
-
-                    : inputValue
-
-              );
-
-            }}
-
-          />
-
-
-
-          <small>{unit || "px"}</small>
-
-        </div>
-
-      </label>
-
-    );
-
-  }
-
-
-
-  function textField(
-
-    label,
-
-    property,
-
-    placeholder = ""
-
-  ) {
-
-    return (
-
-      <label
-
-        className="layout-editor-field"
-
-        key={property}
-
-      >
-
-        <span>{label}</span>
-
-
-
-        <input
-
-          type="text"
-
-          value={draft[property] ?? ""}
-
-          placeholder={placeholder}
-
-          onChange={(event) =>
-
-            updateStyle(property, event.target.value)
-
-          }
-
-        />
-
-      </label>
-
-    );
-
-  }
-
-
-
-  const currentText = selectedElement
-
-    ? draft.textContent ??
-
-      selectedElement.textContent
-
-        .replace(/\s+/g, " ")
-
-        .trim()
-
-    : "";
-
-
-
-  const canEditText =
-
-    selectedElement &&
-
-    (
-
-      getTextNodes(selectedElement).length > 0 ||
-
-      selectedElement.children.length === 0
-
-    );
-
-
-
-  const widgetStyle = widgetPosition
-
-    ? {
-
-        left: `${widgetPosition.x}px`,
-
-        top: `${widgetPosition.y}px`,
-
-        right: "auto",
-
-        bottom: "auto",
-
+        commit(next);
+        setStatus("File diimpor sebagai perubahan yang belum disimpan.");
+      } catch {
+        setStatus("File JSON tidak valid.");
       }
-
-    : {};
-
-
-
-  const toggleStyle = {
-
-    fontSize: `${11 * toggleScale}px`,
-
-    minHeight: `${46 * toggleScale}px`,
-
-    padding: `0 ${18 * toggleScale}px`,
-
-  };
-
-
-
-  return (
-
-    <div
-
-      className="layout-editor-root"
-
-      ref={widgetRef}
-
-      style={widgetStyle}
-
-    >
-
-      {!isOpen ? (
-
-        <button
-
-          type="button"
-
-          className="layout-editor-toggle"
-
-          style={toggleStyle}
-
-          onPointerDown={startWidgetDrag}
-
-          onClick={() => setIsOpen(true)}
-
-        >
-
-          <span className="layout-editor-indicator" />
-
-
-
-          EDIT LAYOUT
-
-
-
-          <span
-
-            className="layout-editor-drag-handle"
-
-            title="Tarik untuk memindahkan"
-
-          >
-
-            ↕
-
-          </span>
-
-        </button>
-
-      ) : (
-
-        <>
-
-          <div
-
-            className="layout-editor-panel"
-
-            ref={panelRef}
-
-          >
-
-            <header
-
-              className="layout-editor-header"
-
-              onPointerDown={startWidgetDrag}
-
-              title="Tarik header untuk memindahkan panel"
-
-            >
-
-              <div>
-
-                <span className="layout-editor-eyebrow">
-
-                  ITSAMURO / DEVELOPMENT
-
-                </span>
-
-
-
-                <h2>Layout Editor</h2>
-
-
-
-                <small className="layout-editor-drag-hint">
-
-                  DRAG HEADER TO MOVE
-
-                </small>
-
-              </div>
-
-
-
-              <button
-
-                type="button"
-
-                className="layout-editor-close"
-
-                onClick={closeEditor}
-
-                aria-label="Close editor"
-
-              >
-
-                ×
-
-              </button>
-
-            </header>
-
-
-
-            <p className="layout-editor-instruction">
-
-              Pilih perangkat yang ingin kamu atur.
-
-              Perubahan hanya berlaku pada perangkat tersebut.
-
-            </p>
-
-
-
-            <section className="layout-editor-section">
-
-              <h3>DEVICE SETTINGS</h3>
-
-
-
-              <div
-
-                className="layout-editor-device-tabs"
-
-                style={{
-
-                  display: "grid",
-
-                  gridTemplateColumns:
-
-                    "repeat(3, minmax(0, 1fr))",
-
-                  gap: "6px",
-
-                }}
-
-              >
-
-                {devices.map((device) => (
-
-                  <button
-
-                    type="button"
-
-                    key={device.id}
-
-                    className={
-
-                      activeDevice === device.id
-
-                        ? "active"
-
-                        : ""
-
-                    }
-
-                    style={{
-
-                      padding: "10px 6px",
-
-                      border: "1px solid #777",
-
-                      background:
-
-                        activeDevice === device.id
-
-                          ? "#171717"
-
-                          : "transparent",
-
-                      color:
-
-                        activeDevice === device.id
-
-                          ? "#ffffff"
-
-                          : "inherit",
-
-                      cursor: "pointer",
-
-                      fontSize: "10px",
-
-                      fontWeight: 700,
-
-                    }}
-
-                    onClick={() =>
-
-                      changeDevice(device.id)
-
-                    }
-
-                  >
-
-                    {device.label}
-
-                  </button>
-
-                ))}
-
-              </div>
-
-
-
-              <p className="layout-editor-help">
-
-                Sedang mengedit:{" "}
-
-                <strong>
-
-                  {activeDevice.toUpperCase()}
-
-                </strong>
-
-                . Pengaturan perangkat lain tidak akan tertimpa.
-
-              </p>
-
-            </section>
-
-
-
-            <section className="layout-editor-selection">
-
-              <span>SELECTED ELEMENT</span>
-
-
-
-              <strong>
-
-                {selectedElement
-
-                  ? selectedElement.tagName.toLowerCase()
-
-                  : "Belum ada elemen"}
-
-              </strong>
-
-
-
-              {selector && <code>{selector}</code>}
-
-            </section>
-
-
-
-            <section className="layout-editor-section">
-
-              <h3>Homepage Flower</h3>
-
-
-
-              <p className="layout-editor-help">
-
-                Atur posisi dan ukuran bunga homepage khusus
-
-                untuk mode perangkat yang sedang dipilih.
-
-              </p>
-
-
-
-              {flowerElement ? (
-
-                <>
-
-                  {flowerNumberField(
-
-                    "Horizontal offset",
-
-                    "translateX",
-
-                    ""
-
-                  )}
-
-
-
-                  {flowerNumberField(
-
-                    "Vertical offset",
-
-                    "translateY",
-
-                    ""
-
-                  )}
-
-
-
-                  {flowerNumberField(
-
-                    "Width",
-
-                    "width"
-
-                  )}
-
-
-
-                  {flowerNumberField(
-
-                    "Height",
-
-                    "height"
-
-                  )}
-
-
-
-                  <button
-
-                    type="button"
-
-                    className="layout-editor-move-button"
-
-                    onClick={resetFlower}
-
-                  >
-
-                    RESET FLOWER
-
-                  </button>
-
-                </>
-
-              ) : (
-
-                <p className="layout-editor-help">
-
-                  Elemen .home-flower tidak ditemukan pada halaman ini.
-
-                  Buka Homepage untuk mengaturnya.
-
-                </p>
-
-              )}
-
-            </section>
-
-
-
-            {selectedElement && (
-
-              <>
-
-                <section className="layout-editor-section">
-
-                  <h3>Element Visibility</h3>
-
-
-
-                  <button
-
-                    type="button"
-
-                    className={`layout-editor-visibility-button ${
-
-                      draft.hidden ? "is-hidden" : ""
-
-                    }`}
-
-                    onClick={
-
-                      draft.hidden
-
-                        ? showSelectedElement
-
-                        : hideSelectedElement
-
-                    }
-
-                  >
-
-                    {draft.hidden
-
-                      ? "SHOW ELEMENT"
-
-                      : "HIDE ELEMENT"}
-
-                  </button>
-
-
-
-                  <p className="layout-editor-help">
-
-                    Pengaturan visibility hanya berlaku
-
-                    untuk perangkat yang dipilih.
-
-                  </p>
-
-                </section>
-
-
-
-                {canEditText && (
-
-                  <section className="layout-editor-section">
-
-                    <h3>Text Content</h3>
-
-
-
-                    <label className="layout-editor-field layout-editor-field-column">
-
-                      <span>Isi teks lengkap</span>
-
-
-
-                      <textarea
-
-                        rows="4"
-
-                        value={currentText}
-
-                        onChange={(event) =>
-
-                          updateText(event.target.value)
-
-                        }
-
-                      />
-
-                    </label>
-
-
-
-                    <p className="layout-editor-help">
-
-                      Teks dalam elemen dengan format bertingkat
-
-                      akan diedit sebagai satu kesatuan.
-
-                    </p>
-
-                  </section>
-
-                )}
-
-
-
-                <section className="layout-editor-section">
-
-                  <h3>Typography</h3>
-
-
-
-                  <label className="layout-editor-field">
-
-                    <span>Font family</span>
-
-
-
-                    <select
-
-                      value={draft.fontFamily || ""}
-
-                      onChange={(event) =>
-
-                        updateStyle(
-
-                          "fontFamily",
-
-                          event.target.value
-
-                        )
-
-                      }
-
-                    >
-
-                      <option value="">Default</option>
-
-
-
-                      {fontOptions.map((font) => (
-
-                        <option
-
-                          key={font.label}
-
-                          value={font.value}
-
-                        >
-
-                          {font.label}
-
-                        </option>
-
-                      ))}
-
-                    </select>
-
-                  </label>
-
-
-
-                  <label className="layout-editor-field">
-
-                    <span>Font weight</span>
-
-
-
-                    <select
-
-                      value={draft.fontWeight || ""}
-
-                      onChange={(event) =>
-
-                        updateStyle(
-
-                          "fontWeight",
-
-                          event.target.value
-
-                        )
-
-                      }
-
-                    >
-
-                      <option value="">Default</option>
-
-                      <option value="300">Light</option>
-
-                      <option value="400">Regular</option>
-
-                      <option value="500">Medium</option>
-
-                      <option value="600">Semi Bold</option>
-
-                      <option value="700">Bold</option>
-
-                      <option value="800">Extra Bold</option>
-
-                    </select>
-
-                  </label>
-
-
-
-                  {numberField("Font size", "fontSize")}
-
-
-
-                  {numberField(
-
-                    "Line height",
-
-                    "lineHeight",
-
-                    "",
-
-                    "0.05"
-
-                  )}
-
-
-
-                  {numberField(
-
-                    "Letter spacing",
-
-                    "letterSpacing",
-
-                    "px",
-
-                    "0.1"
-
-                  )}
-
-
-
-                  <label className="layout-editor-field">
-
-                    <span>Text alignment</span>
-
-
-
-                    <select
-
-                      value={draft.textAlign || ""}
-
-                      onChange={(event) =>
-
-                        updateStyle(
-
-                          "textAlign",
-
-                          event.target.value
-
-                        )
-
-                      }
-
-                    >
-
-                      <option value="">Default</option>
-
-                      <option value="left">Left</option>
-
-                      <option value="center">Center</option>
-
-                      <option value="right">Right</option>
-
-                      <option value="justify">Justify</option>
-
-                    </select>
-
-                  </label>
-
-                </section>
-
-
-
-                <section className="layout-editor-section">
-
-                  <h3>Position & Size</h3>
-
-
-
-                  <button
-
-                    type="button"
-
-                    className={`layout-editor-move-button ${
-
-                      moveMode ? "active" : ""
-
-                    }`}
-
-                    onClick={() =>
-
-                      setMoveMode((value) => !value)
-
-                    }
-
-                  >
-
-                    {moveMode
-
-                      ? "FLOW MOVE: ON"
-
-                      : "FLOW MOVE: OFF"}
-
-                  </button>
-
-
-
-                  <p className="layout-editor-help">
-
-                    Aktifkan Flow Move, lalu tarik elemen
-
-                    yang dipilih.
-
-                  </p>
-
-
-
-                  {numberField("Width", "width")}
-
-                  {numberField("Height", "height")}
-
-                  {numberField("Min width", "minWidth")}
-
-                  {numberField("Max width", "maxWidth")}
-
-                  {numberField("Min height", "minHeight")}
-
-                  {numberField("Max height", "maxHeight")}
-
-                </section>
-
-
-
-                <section className="layout-editor-section">
-
-                  <h3>Spacing</h3>
-
-
-
-                  {numberField("Margin top", "marginTop")}
-
-                  {numberField("Margin bottom", "marginBottom")}
-
-                  {numberField("Margin left", "marginLeft")}
-
-                  {numberField("Margin right", "marginRight")}
-
-                  {numberField("Padding", "padding")}
-
-                </section>
-
-
-
-                <section className="layout-editor-section">
-
-                  <h3>Appearance</h3>
-
-
-
-                  {textField(
-
-                    "Text color",
-
-                    "color",
-
-                    "#111111"
-
-                  )}
-
-
-
-                  {textField(
-
-                    "Background",
-
-                    "backgroundColor",
-
-                    "#00ff00"
-
-                  )}
-
-                </section>
-
-
-
-                <div className="layout-editor-actions">
-
-                  <button
-
-                    type="button"
-
-                    onClick={resetSelected}
-
-                  >
-
-                    Reset element
-
-                  </button>
-
-
-
-                  <button
-
-                    type="button"
-
-                    onClick={resetAll}
-
-                  >
-
-                    Reset all {activeDevice}
-
-                  </button>
-
-                </div>
-
-              </>
-
-            )}
-
-
-
-            <section className="layout-editor-section">
-
-              <button
-
-                type="button"
-
-                className="layout-editor-list-toggle"
-
-                onClick={() =>
-
-                  setShowHiddenList((value) => !value)
-
-                }
-
-              >
-
-                HIDDEN ELEMENTS ({hiddenElements.length})
-
-
-
-                <span>
-
-                  {showHiddenList ? "−" : "+"}
-
-                </span>
-
-              </button>
-
-
-
-              {showHiddenList && (
-
-                <div className="layout-editor-hidden-list">
-
-                  {hiddenElements.length === 0 ? (
-
-                    <p className="layout-editor-help">
-
-                      Belum ada elemen yang disembunyikan
-
-                      untuk mode ini.
-
-                    </p>
-
-                  ) : (
-
-                    hiddenElements.map(
-
-                      ([hiddenSelector]) => (
-
-                        <div
-
-                          className="layout-editor-hidden-item"
-
-                          key={hiddenSelector}
-
-                        >
-
-                          <span title={hiddenSelector}>
-
-                            {getElementLabel(hiddenSelector)}
-
-                          </span>
-
-
-
-                          <button
-
-                            type="button"
-
-                            onClick={() =>
-
-                              restoreHiddenElement(hiddenSelector)
-
-                            }
-
-                          >
-
-                            SHOW
-
-                          </button>
-
-                        </div>
-
-                      )
-
-                    )
-
-                  )}
-
-                </div>
-
-              )}
-
-            </section>
-
-
-
-            <section className="layout-editor-section">
-
-              <h3>Editor Size</h3>
-
-
-
-              <div className="layout-editor-size-controls">
-
-                <button
-
-                  type="button"
-
-                  onClick={() =>
-
-                    setToggleScale((value) =>
-
-                      Math.max(
-
-                        0.7,
-
-                        +(value - 0.1).toFixed(1)
-
-                      )
-
-                    )
-
-                  }
-
-                >
-
-                  A− Smaller
-
-                </button>
-
-
-
-                <span>
-
-                  {Math.round(toggleScale * 100)}%
-
-                </span>
-
-
-
-                <button
-
-                  type="button"
-
-                  onClick={() =>
-
-                    setToggleScale((value) =>
-
-                      Math.min(
-
-                        1.8,
-
-                        +(value + 0.1).toFixed(1)
-
-                      )
-
-                    )
-
-                  }
-
-                >
-
-                  A+ Larger
-
-                </button>
-
-
-
-                <button
-
-                  type="button"
-
-                  onClick={() => setToggleScale(1)}
-
-                >
-
-                  Reset
-
-                </button>
-
-              </div>
-
-
-
-              <p className="layout-editor-help">
-
-                Ukuran tombol EDIT LAYOUT dapat diubah.
-
-              </p>
-
-            </section>
-
-
-
-            <div className="layout-editor-history">
-
-              <button
-
-                type="button"
-
-                onClick={undo}
-
-                disabled={!undoStack.length}
-
-              >
-
-                ↶ Undo
-
-              </button>
-
-
-
-              <button
-
-                type="button"
-
-                onClick={redo}
-
-                disabled={!redoStack.length}
-
-              >
-
-                ↷ Redo
-
-              </button>
-
-            </div>
-
-
-
-            <button
-
-              type="button"
-
-              className="layout-editor-save"
-
-              onClick={saveSettings}
-
-            >
-
-              SAVE CHANGES
-
-            </button>
-
-
-
-            {status && (
-
-              <p className="layout-editor-status">
-
-                {status}
-
-              </p>
-
-            )}
-
-
-
-            <p className="layout-editor-note">
-
-              Pengaturan Desktop, Tablet, dan Mobile disimpan
-
-              terpisah di layoutSettings.json.
-
-            </p>
-
-          </div>
-
-
-
-          <button
-
-            type="button"
-
-            className="layout-editor-toggle is-active"
-
-            style={toggleStyle}
-
-            onPointerDown={startWidgetDrag}
-
-            onClick={closeEditor}
-
-          >
-
-            CLOSE EDITOR
-
-
-
-            <span
-
-              className="layout-editor-drag-handle"
-
-              title="Tarik untuk memindahkan"
-
-            >
-
-              ↕
-
-            </span>
-
-          </button>
-
-        </>
-
-      )}
-
-    </div>
-
+    };
+
+    reader.readAsText(file);
+  }
+
+  /* =========================================
+     DEVICE & PREVIEW
+     ========================================= */
+
+  function changeDevice(id) {
+    deviceRef.current = id;
+    setDevice(id);
+    setMoveMode(false);
+  }
+
+  const setDeviceWidth = useCallback(
+    (value) => {
+      const info = getDevice(deviceRef.current);
+      const clamped = Math.max(info.min, Math.min(info.max, Math.round(value)));
+
+      setWidths((previous) => ({ ...previous, [info.id]: clamped }));
+    },
+    []
   );
 
+  useEffect(() => {
+    setWidthText(String(width));
+  }, [width, device]);
+
+  function applyWidthText() {
+    const number = parseInt(widthText, 10);
+
+    if (Number.isFinite(number)) {
+      setDeviceWidth(number);
+    } else {
+      setWidthText(String(width));
+    }
+  }
+
+  function changeRoute(path) {
+    const frameWindow = iframeRef.current?.contentWindow;
+
+    setRoute(path);
+
+    if (frameWindow) {
+      frameWindow.location.hash = `#${path}`;
+    }
+  }
+
+  function startResize(event) {
+    event.currentTarget.setPointerCapture(event.pointerId);
+
+    resizeRef.current = { startX: event.clientX, startWidth: width };
+  }
+
+  function moveResize(event) {
+    const info = resizeRef.current;
+
+    if (!info) return;
+
+    setDeviceWidth(info.startWidth + (event.clientX - info.startX) / scale);
+  }
+
+  function endResize() {
+    resizeRef.current = null;
+  }
+
+  function handleFrameLoad() {
+    setFrameDoc(iframeRef.current?.contentDocument || null);
+    setSelected(null);
+    selectedRef.current = null;
+  }
+
+  /* =========================================
+     PILIH ELEMEN
+     ========================================= */
+
+  const selectElement = useCallback((element) => {
+    if (!element || element.nodeType !== 1) return;
+
+    const doc = element.ownerDocument;
+    const tag = element.tagName.toLowerCase();
+
+    if (tag === "html" || tag === "body" || element.id === "root") return;
+
+    doc
+      .querySelectorAll("[data-le-selected]")
+      .forEach((node) => node.removeAttribute("data-le-selected"));
+
+    element.setAttribute("data-le-selected", "true");
+
+    const selector = createSelector(element);
+
+    const page = element.closest("header, footer")
+      ? "all"
+      : doc.documentElement.dataset.page || "home";
+
+    const next = {
+      element,
+      selector,
+      page,
+      key: makeKey(page, selector),
+      kind: getElementKind(element),
+      label: describeElement(element),
+    };
+
+    selectedRef.current = next;
+    setSelected(next);
+    setMoveMode(false);
+  }, []);
+
+  selectElementRef.current = selectElement;
+
+  function selectParent() {
+    const parent = selectedRef.current?.element.parentElement;
+
+    if (parent) selectElementRef.current(parent);
+  }
+
+  /* =========================================
+     EFFECTS
+     ========================================= */
+
+  useEffect(() => {
+    browseRef.current = browseMode;
+  }, [browseMode]);
+
+  useEffect(() => {
+    deviceRef.current = device;
+  }, [device]);
+
+  // Ukuran area preview.
+  useEffect(() => {
+    if (!isOpen || !stageRef.current) return undefined;
+
+    const observer = new ResizeObserver((entries) => {
+      const rect = entries[0]?.contentRect;
+
+      if (rect) {
+        setStage({ width: rect.width, height: Math.max(300, rect.height - 34) });
+      }
+    });
+
+    observer.observe(stageRef.current);
+
+    return () => observer.disconnect();
+  }, [isOpen]);
+
+  // CSS draft di dalam frame.
+  useEffect(() => {
+    if (!frameDoc || !layout) return;
+
+    let tag = frameDoc.getElementById("layout-draft");
+
+    if (!tag) {
+      tag = frameDoc.createElement("style");
+      tag.id = "layout-draft";
+      frameDoc.head.appendChild(tag);
+    }
+
+    tag.textContent = buildLayoutCss(layout);
+  }, [frameDoc, layout]);
+
+  // Gaya bantu (outline) di dalam frame.
+  useEffect(() => {
+    if (!frameDoc) return;
+
+    if (!frameDoc.getElementById("layout-editor-frame")) {
+      const tag = frameDoc.createElement("style");
+
+      tag.id = "layout-editor-frame";
+      tag.textContent = FRAME_STYLE;
+      frameDoc.head.appendChild(tag);
+    }
+  }, [frameDoc]);
+
+  // Pemilihan elemen, hover, dan perubahan rute di dalam frame.
+  useEffect(() => {
+    if (!frameDoc) return undefined;
+
+    const frameWindow = frameDoc.defaultView;
+    let hovered = null;
+
+    function targetOf(event) {
+      let target = event.target;
+
+      if (!target) return null;
+      if (target.nodeType !== 1) target = target.parentElement;
+      if (target && target.ownerSVGElement) target = target.ownerSVGElement;
+
+      return target;
+    }
+
+    function onClick(event) {
+      if (browseRef.current) return;
+
+      event.preventDefault();
+      event.stopPropagation();
+
+      if (suppressClickRef.current) return;
+
+      const target = targetOf(event);
+
+      if (target) selectElementRef.current(target);
+    }
+
+    function onOver(event) {
+      if (browseRef.current) return;
+
+      const target = targetOf(event);
+
+      if (hovered && hovered !== target) {
+        hovered.removeAttribute("data-le-hover");
+      }
+
+      hovered = target;
+
+      if (target && !target.hasAttribute("data-le-selected")) {
+        target.setAttribute("data-le-hover", "true");
+      }
+    }
+
+    function onLeave() {
+      if (hovered) {
+        hovered.removeAttribute("data-le-hover");
+        hovered = null;
+      }
+    }
+
+    function onHash() {
+      setSelected(null);
+      selectedRef.current = null;
+      setMoveMode(false);
+      setRoute(readFramePath(frameWindow));
+    }
+
+    frameDoc.addEventListener("click", onClick, true);
+    frameDoc.addEventListener("mouseover", onOver, true);
+    frameDoc.documentElement.addEventListener("mouseleave", onLeave);
+    frameWindow.addEventListener("hashchange", onHash);
+
+    return () => {
+      frameDoc.removeEventListener("click", onClick, true);
+      frameDoc.removeEventListener("mouseover", onOver, true);
+      frameDoc.documentElement.removeEventListener("mouseleave", onLeave);
+      frameWindow.removeEventListener("hashchange", onHash);
+    };
+  }, [frameDoc]);
+
+  // Elemen terpilih yang diganti React: cari ulang lewat selector.
+  useEffect(() => {
+    if (!frameDoc || !selected) return undefined;
+
+    let frame = 0;
+
+    const observer = new MutationObserver(() => {
+      if (frame) return;
+
+      frame = window.requestAnimationFrame(() => {
+        frame = 0;
+
+        const current = selectedRef.current;
+
+        if (!current || current.element.isConnected) return;
+
+        const replacement = frameDoc.querySelector(current.selector);
+
+        if (replacement) {
+          selectElementRef.current(replacement);
+        } else {
+          selectedRef.current = null;
+          setSelected(null);
+        }
+      });
+    });
+
+    observer.observe(frameDoc.body, { childList: true, subtree: true });
+
+    return () => {
+      observer.disconnect();
+      window.cancelAnimationFrame(frame);
+    };
+  }, [frameDoc, selected]);
+
+  // Nilai bawaan elemen terpilih (untuk placeholder dan nilai awal kontrol).
+  useEffect(() => {
+    if (!selected) {
+      setComputed({});
+      return undefined;
+    }
+
+    const frame = window.requestAnimationFrame(() => {
+      if (selected.element.isConnected) {
+        setComputed(readComputed(selected.element));
+      }
+    });
+
+    return () => window.cancelAnimationFrame(frame);
+  }, [selected, layout, device, width]);
+
+  // Drag move.
+  useEffect(() => {
+    if (!frameDoc || !moveMode || !selected) return undefined;
+
+    const element = selected.element;
+    let drag = null;
+
+    function onDown(event) {
+      if (event.button !== 0) return;
+      if (!element.contains(event.target)) return;
+
+      const base = readTranslate(element);
+
+      drag = {
+        startX: event.clientX,
+        startY: event.clientY,
+        baseX: base.x,
+        baseY: base.y,
+        x: base.x,
+        y: base.y,
+        moved: false,
+      };
+
+      element.setAttribute("data-le-moving", "true");
+      event.preventDefault();
+    }
+
+    function onMove(event) {
+      if (!drag) return;
+
+      const dx = event.clientX - drag.startX;
+      const dy = event.clientY - drag.startY;
+
+      if (Math.abs(dx) + Math.abs(dy) > 3) drag.moved = true;
+      if (!drag.moved) return;
+
+      drag.x = Math.round(drag.baseX + dx);
+      drag.y = Math.round(drag.baseY + dy);
+
+      element.style.setProperty("translate", `${drag.x}px ${drag.y}px`, "important");
+    }
+
+    function onUp() {
+      if (!drag) return;
+
+      const finished = drag;
+
+      drag = null;
+
+      element.removeAttribute("data-le-moving");
+      element.style.removeProperty("translate");
+
+      if (finished.moved) {
+        suppressClickRef.current = true;
+
+        window.setTimeout(() => {
+          suppressClickRef.current = false;
+        }, 0);
+
+        actionsRef.current.applyProps(selectedRef.current.key, {
+          translateX: `${finished.x}px`,
+          translateY: `${finished.y}px`,
+        });
+      }
+    }
+
+    frameDoc.addEventListener("pointerdown", onDown, true);
+    frameDoc.addEventListener("pointermove", onMove);
+    frameDoc.addEventListener("pointerup", onUp);
+    frameDoc.addEventListener("pointercancel", onUp);
+
+    return () => {
+      frameDoc.removeEventListener("pointerdown", onDown, true);
+      frameDoc.removeEventListener("pointermove", onMove);
+      frameDoc.removeEventListener("pointerup", onUp);
+      frameDoc.removeEventListener("pointercancel", onUp);
+
+      element.removeAttribute("data-le-moving");
+      element.style.removeProperty("translate");
+    };
+  }, [frameDoc, moveMode, selected]);
+
+  // Pintasan keyboard: Ctrl+S, Ctrl+Z, Ctrl+Y.
+  useEffect(() => {
+    if (!isOpen) return undefined;
+
+    function onKey(event) {
+      if (!(event.ctrlKey || event.metaKey)) return;
+      if (isTypingTarget(event.target)) return;
+
+      const key = event.key.toLowerCase();
+
+      if (key === "s") {
+        event.preventDefault();
+        actionsRef.current.save();
+      } else if (key === "z") {
+        event.preventDefault();
+
+        if (event.shiftKey) {
+          actionsRef.current.redo();
+        } else {
+          actionsRef.current.undo();
+        }
+      } else if (key === "y") {
+        event.preventDefault();
+        actionsRef.current.redo();
+      }
+    }
+
+    window.addEventListener("keydown", onKey);
+    frameDoc?.addEventListener("keydown", onKey);
+
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      frameDoc?.removeEventListener("keydown", onKey);
+    };
+  }, [isOpen, frameDoc]);
+
+  actionsRef.current = { applyProps, save, undo, redo };
+
+  /* =========================================
+     RENDER
+     ========================================= */
+
+  if (!isOpen) {
+    return (
+      <button type="button" className="le-launch" onClick={openEditor}>
+        <span className="le-launch-dot" />
+        EDIT LAYOUT
+      </button>
+    );
+  }
+
+  const scale = Math.min(1, stage.width / width);
+  const frameHeight = Math.max(320, Math.floor(stage.height / scale));
+
+  const entry = selected && layout ? layout[device][selected.key] || {} : {};
+  const savedEntry =
+    selected && saved ? saved[device][selected.key] || {} : {};
+
+  const pageKey = getPageKey(route);
+
+  const hiddenItems = layout
+    ? Object.entries(layout[device])
+        .filter(([, value]) => value.hidden === true)
+        .map(([key]) => ({ key, parsed: parseKey(key) }))
+        .filter(
+          ({ parsed }) =>
+            parsed && (parsed.page === "all" || parsed.page === pageKey)
+        )
+        .map(({ key, parsed }) => ({
+          key,
+          label: parsed.selector.split(" > ").pop(),
+        }))
+    : [];
+
+  return (
+    <div className="le-shell" role="dialog" aria-label="Layout editor">
+      <header className="le-toolbar">
+        <div className="le-brand">
+          <strong>LAYOUT EDITOR</strong>
+
+          <span className={`le-badge ${dirty ? "is-dirty" : "is-saved"}`}>
+            {dirty ? "● UNSAVED CHANGES" : "✓ SAVED"}
+          </span>
+        </div>
+
+        <div className="le-devices" role="tablist" aria-label="Device">
+          {DEVICES.map((item) => {
+            const changed =
+              saved && layout && !isSameLayout(saved[item.id], layout[item.id]);
+
+            return (
+              <button
+                type="button"
+                role="tab"
+                aria-selected={device === item.id}
+                key={item.id}
+                className={device === item.id ? "is-active" : ""}
+                onClick={() => changeDevice(item.id)}
+              >
+                {item.label.toUpperCase()}
+                {changed && <i className="le-device-dot" />}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="le-size">
+          <input
+            type="number"
+            value={widthText}
+            min={deviceInfo.min}
+            max={deviceInfo.max}
+            aria-label="Preview width"
+            onChange={(event) => setWidthText(event.target.value)}
+            onBlur={applyWidthText}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") applyWidthText();
+            }}
+          />
+
+          <small>px</small>
+
+          {deviceInfo.presets.map((preset) => (
+            <button
+              type="button"
+              key={preset}
+              className={width === preset ? "is-active" : ""}
+              onClick={() => setDeviceWidth(preset)}
+            >
+              {preset}
+            </button>
+          ))}
+        </div>
+
+        <select
+          className="le-route"
+          value={route}
+          aria-label="Page"
+          onChange={(event) => changeRoute(event.target.value)}
+        >
+          {!MAIN_ROUTES.concat(GALLERY_ROUTES).some(
+            (item) => item.path === route
+          ) && <option value={route}>{route}</option>}
+
+          <optgroup label="Pages">
+            {MAIN_ROUTES.map((item) => (
+              <option key={item.path} value={item.path}>
+                {item.label}
+              </option>
+            ))}
+          </optgroup>
+
+          <optgroup label="Gallery">
+            {GALLERY_ROUTES.map((item) => (
+              <option key={item.path} value={item.path}>
+                {item.label}
+              </option>
+            ))}
+          </optgroup>
+        </select>
+
+        <button
+          type="button"
+          className={`le-tool ${browseMode ? "is-active" : ""}`}
+          onClick={() => setBrowseMode((value) => !value)}
+          title="Mode Browse: klik berfungsi normal (pindah tab, buka link)"
+        >
+          {browseMode ? "BROWSE: ON" : "BROWSE: OFF"}
+        </button>
+
+        <div className="le-actions">
+          <button type="button" className="le-tool" onClick={undo} disabled={!past.length}>
+            ↶ UNDO
+          </button>
+
+          <button type="button" className="le-tool" onClick={redo} disabled={!future.length}>
+            ↷ REDO
+          </button>
+
+          <button type="button" className="le-tool" onClick={discardChanges} disabled={!dirty}>
+            DISCARD
+          </button>
+
+          <button type="button" className="le-save" onClick={save} disabled={!dirty}>
+            SAVE
+          </button>
+
+          <button type="button" className="le-tool" onClick={closeEditor}>
+            CLOSE
+          </button>
+        </div>
+      </header>
+
+      <div className="le-stage" ref={stageRef}>
+        {loading && <p className="le-message">Memuat layout...</p>}
+
+        {!loading && !layout && (
+          <p className="le-message">{status || "Layout belum dimuat."}</p>
+        )}
+
+        {layout && frameSrc && (
+          <>
+            <div
+              className="le-frame-outer"
+              style={{ width: width * scale, height: frameHeight * scale }}
+            >
+              <iframe
+                ref={iframeRef}
+                className="le-frame"
+                title="Website preview"
+                src={frameSrc}
+                onLoad={handleFrameLoad}
+                style={{
+                  width,
+                  height: frameHeight,
+                  transform: `scale(${scale})`,
+                }}
+              />
+
+              <div
+                className="le-resize"
+                title="Tarik untuk mengubah lebar"
+                onPointerDown={startResize}
+                onPointerMove={moveResize}
+                onPointerUp={endResize}
+                onPointerCancel={endResize}
+              />
+            </div>
+
+            <p className="le-frame-caption">
+              {deviceInfo.label.toUpperCase()} · {width}px · {Math.round(scale * 100)}%
+            </p>
+          </>
+        )}
+      </div>
+
+      <aside className="le-panel">
+        {selected && layout ? (
+          <PropertyPanel
+            selection={selected}
+            entry={entry}
+            savedEntry={savedEntry}
+            computed={computed}
+            moveMode={moveMode}
+            onToggleMove={() => setMoveMode((value) => !value)}
+            onChange={(property, value) =>
+              applyProps(selected.key, { [property]: value })
+            }
+            onResetElement={resetElement}
+            onSelectParent={selectParent}
+          />
+        ) : (
+          <div className="le-empty">
+            <strong>Pilih elemen</strong>
+
+            <p>
+              Klik elemen di preview untuk mengeditnya. Perubahan hanya berlaku
+              untuk <b>{deviceInfo.label.toUpperCase()}</b>. Perangkat lain tidak
+              berubah.
+            </p>
+
+            <p>
+              Ingin pindah tab atau membuka link? Aktifkan <b>BROWSE</b> di
+              toolbar.
+            </p>
+          </div>
+        )}
+
+        <section className="le-section">
+          <h3>Hidden ({hiddenItems.length})</h3>
+
+          {hiddenItems.length === 0 ? (
+            <p className="le-help">Tidak ada elemen tersembunyi di halaman ini.</p>
+          ) : (
+            hiddenItems.map((item) => (
+              <div className="le-hidden-item" key={item.key}>
+                <span title={item.key}>{item.label}</span>
+
+                <button
+                  type="button"
+                  onClick={() => applyProps(item.key, { hidden: "" })}
+                >
+                  SHOW
+                </button>
+              </div>
+            ))
+          )}
+        </section>
+
+        <section className="le-section">
+          <h3>{deviceInfo.label} settings</h3>
+
+          <div className="le-actions-row">
+            {device !== "desktop" && (
+              <button type="button" className="le-small-button" onClick={copyFromDesktop}>
+                COPY FROM DESKTOP
+              </button>
+            )}
+
+            <button type="button" className="le-small-button" onClick={resetDevice}>
+              RESET {deviceInfo.label.toUpperCase()}
+            </button>
+
+            <button type="button" className="le-small-button" onClick={exportLayout}>
+              EXPORT JSON
+            </button>
+
+            <button
+              type="button"
+              className="le-small-button"
+              onClick={() => fileInputRef.current?.click()}
+            >
+              IMPORT JSON
+            </button>
+
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="application/json,.json"
+              hidden
+              onChange={importLayout}
+            />
+          </div>
+        </section>
+
+        {status && <p className="le-status">{status}</p>}
+
+        <p className="le-note">
+          Ctrl+S simpan · Ctrl+Z undo · Ctrl+Y redo. Setiap Save membuat backup
+          di src/data/layout-backups.
+        </p>
+      </aside>
+    </div>
+  );
 }
-
-
 
 export default LayoutEditor;

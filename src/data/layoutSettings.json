@@ -14,8 +14,8 @@
   },
   "body > div > main.portfolio-page > section.portfolio-hero:nth-of-type(1) > div.portfolio-heading:nth-of-type(2) > h1": {
     "fontSize": "155px",
-    "marginTop": "-9px",
-    "marginLeft": "-126.25033435058594px",
+    "marginTop": "-8.20001220703125px",
+    "marginLeft": "-164.6500244140625px",
     "textContent": "Selected Work",
     "textParts": [
       "Selected Work",
@@ -130,12 +130,16 @@
     "hidden": true
   },
   "body > div > main.page.about-page > section.about-intro:nth-of-type(1) > h1": {
-    "fontSize": "250px"
+    "fontSize": "150px",
+    "marginTop": "20.39998779296875px",
+    "marginLeft": "-7.199987792968727px",
+    "width": "400px"
   },
   "body > div > main.page.about-page > section.about-intro:nth-of-type(1) > p.about-description": {
     "marginTop": "-164.19998168945312px",
     "marginLeft": "825.9999389648438px",
-    "width": "500px"
+    "width": "500px",
+    "hidden": true
   },
   "body > div > main.page.about-page > section.about-section.about-experience:nth-of-type(3) > div.about-experience-list:nth-of-type(2) > article.about-experience-item:nth-of-type(2) > div.about-experience-main > span.about-role": {
     "textContent": "Graphic Designer Intern",
@@ -402,7 +406,31 @@
     "fontSize": "25px"
   },
   "__layout_device_tablet__::body > div > main.portfolio-page > section.portfolio-hero:nth-of-type(1) > div.portfolio-heading:nth-of-type(2) > h1": {
-    "marginTop": "-10.250001298828124px",
-    "marginLeft": "-86.05031604003906px"
+    "marginTop": "-6.383326494140626px",
+    "marginLeft": "-133.76666870117188px"
+  },
+  "body > div > main.page.about-page > section.about-intro:nth-of-type(1)": {
+    "fontSize": "5px",
+    "lineHeight": "7.75",
+    "marginTop": "-78.4px",
+    "marginLeft": "4.00001px",
+    "height": "158px"
+  },
+  "body > div > main.abt-page > div.abt-body > section.abt-section:nth-of-type(2) > div.abt-rows > article.abt-row:nth-of-type(4) > p.abt-row-description": {
+    "marginTop": "-0.800049138672px",
+    "marginLeft": "1.6000000000000014px",
+    "width": "312.517px"
+  },
+  "body > div > main.portfolio-page > section.page-hero:nth-of-type(1) > p.page-hero-subtitle": {
+    "hidden": true
+  },
+  "body > div > main.abt-page > section.page-hero > p.page-hero-subtitle": {
+    "hidden": true
+  },
+  "body > div > main.abt-page > div.abt-body > section.abt-section:nth-of-type(2) > div.abt-rows > article.abt-row:nth-of-type(4) > span.abt-row-period:nth-of-type(2)": {
+    "textContent": "Oct 2026 - Present",
+    "textParts": [
+      "Oct 2026 - Present"
+    ]
   }
 }
