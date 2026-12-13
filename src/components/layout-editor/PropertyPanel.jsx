@@ -1,4 +1,7 @@
+import { useState } from "react";
+
 import { SHADOWS } from "../../layout/layoutSchema";
+import { getCurrentText, getTextNode } from "../../layout/textSync";
 import { ColorField, NumberField, SelectField } from "./controls";
 
 const FONT_OPTIONS = [
@@ -55,12 +58,95 @@ const SHADOW_OPTIONS = SHADOWS.map((shadow) => ({
   label: shadow.label,
 }));
 
+const TEXTAREA_STYLE = {
+  width: "100%",
+  minHeight: 88,
+  padding: 8,
+  border: "1px solid #bbb",
+  borderRadius: 0,
+  background: "#fff",
+  color: "#111",
+  font: "inherit",
+  lineHeight: 1.5,
+  resize: "vertical",
+};
+
 function Section({ title, children }) {
   return (
     <section className="le-section">
       <h3>{title}</h3>
       {children}
     </section>
+  );
+}
+
+// Teks yang berdiri sendiri bisa diganti. Teks kosong tidak diterapkan
+// sampai kolom ditinggalkan; saat itu teks kembali ke aslinya.
+function TextSection({ selection, entry, onChange }) {
+  const [draft, setDraft] = useState(null);
+
+  const element = selection.element;
+  const editable = Boolean(getTextNode(element));
+
+  if (!editable) {
+    if (selection.kind !== "text" || !element.textContent.trim()) return null;
+
+    return (
+      <Section title="Text content">
+        <p className="le-help">
+          Teks elemen ini tersusun dari beberapa bagian (misalnya judul yang
+          dipecah per huruf), jadi diubah lewat kode. Pilih elemen teks
+          tunggal untuk mengubah isinya di sini.
+        </p>
+      </Section>
+    );
+  }
+
+  const shown = draft ?? entry.text ?? getCurrentText(element);
+
+  function handleChange(event) {
+    const value = event.target.value;
+
+    setDraft(value);
+
+    if (value.trim() !== "") onChange("text", value);
+  }
+
+  function handleBlur() {
+    if (draft !== null && draft.trim() === "") onChange("text", "");
+
+    setDraft(null);
+  }
+
+  return (
+    <Section title="Text content">
+      <textarea
+        style={TEXTAREA_STYLE}
+        value={shown}
+        aria-label="Isi teks"
+        onChange={handleChange}
+        onBlur={handleBlur}
+      />
+
+      <div className="le-actions-row">
+        <button
+          type="button"
+          className="le-small-button"
+          disabled={entry.text === undefined}
+          onClick={() => {
+            setDraft(null);
+            onChange("text", "");
+          }}
+        >
+          RESTORE ORIGINAL TEXT
+        </button>
+      </div>
+
+      <p className="le-help">
+        Berlaku untuk perangkat yang sedang dipilih. Untuk menghilangkan teks,
+        gunakan HIDE ELEMENT.
+      </p>
+    </Section>
   );
 }
 
@@ -105,6 +191,15 @@ function PropertyPanel({
           {entry.hidden ? "SHOW ELEMENT" : "HIDE ELEMENT"}
         </button>
       </Section>
+
+      {isText && (
+        <TextSection
+          key={selection.key}
+          selection={selection}
+          entry={entry}
+          onChange={onChange}
+        />
+      )}
 
       {isText && (
         <Section title="Typography">

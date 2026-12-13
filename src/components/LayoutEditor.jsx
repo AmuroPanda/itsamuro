@@ -12,6 +12,11 @@ import {
   normalizeLayout,
   parseKey,
 } from "../layout/layoutSchema";
+import {
+  collectTextEntries,
+  getActiveDevice,
+  startTextSync,
+} from "../layout/textSync";
 
 import PropertyPanel from "./layout-editor/PropertyPanel";
 import {
@@ -586,6 +591,19 @@ function LayoutEditor() {
     }
 
     tag.textContent = buildLayoutCss(layout);
+  }, [frameDoc, layout]);
+
+  // Teks yang diubah: diterapkan langsung ke preview.
+  useEffect(() => {
+    if (!frameDoc || !layout) return undefined;
+
+    return startTextSync(frameDoc, (frameWindow) =>
+      collectTextEntries(
+        layout,
+        getActiveDevice(frameWindow),
+        frameDoc.documentElement.dataset.page || "home"
+      )
+    );
   }, [frameDoc, layout]);
 
   // Gaya bantu (outline) di dalam frame.

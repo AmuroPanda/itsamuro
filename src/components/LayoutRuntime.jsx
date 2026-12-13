@@ -5,9 +5,15 @@ import rawLayout from "../data/layoutSettings.json";
 import { IS_LAYOUT_FRAME } from "../layout/frame";
 import { buildLayoutCss } from "../layout/layoutCss";
 import { getPageKey, normalizeLayout } from "../layout/layoutSchema";
+import {
+  collectTextEntries,
+  getActiveDevice,
+  startTextSync,
+} from "../layout/textSync";
 
-// Dihitung sekali. Tanpa observer, tanpa inline style, tanpa kedipan.
-const layoutCss = buildLayoutCss(normalizeLayout(rawLayout));
+// Dihitung sekali. Tanpa inline style dan tanpa kedipan.
+const layout = normalizeLayout(rawLayout);
+const layoutCss = buildLayoutCss(layout);
 
 function LayoutRuntime() {
   const { pathname } = useLocation();
@@ -18,7 +24,7 @@ function LayoutRuntime() {
   }, [pathname]);
 
   useEffect(() => {
-    // Di frame preview, Edit Layout yang mengatur CSS draft.
+    // Di frame preview, Edit Layout yang mengatur CSS dan teks draft.
     if (IS_LAYOUT_FRAME) return undefined;
 
     const style = document.createElement("style");
@@ -28,7 +34,18 @@ function LayoutRuntime() {
 
     document.head.appendChild(style);
 
-    return () => style.remove();
+    const stopTextSync = startTextSync(document, (win) =>
+      collectTextEntries(
+        layout,
+        getActiveDevice(win),
+        document.documentElement.dataset.page || "home"
+      )
+    );
+
+    return () => {
+      stopTextSync();
+      style.remove();
+    };
   }, []);
 
   return null;

@@ -1,5 +1,9 @@
+import { useEffect, useId, useSyncExternalStore } from "react";
+
+import { getYouTubeId, getYouTubeThumbnail } from "../utils/youtube";
 
 import "../styles/media-renderer.css";
+import "../styles/youtube-facade.css";
 
 function resolveMediaUrl(src) {
   if (!src) return "";
@@ -18,47 +22,104 @@ function resolveMediaUrl(src) {
   return `${cleanBase}${cleanSrc}`;
 }
 
-function getYouTubeEmbedUrl(url) {
-  try {
-    const parsedUrl = new URL(url);
+/* =========================================
+   SATU VIDEO YOUTUBE AKTIF PADA SATU WAKTU
+   ========================================= */
 
-    const host = parsedUrl.hostname
-      .replace(/^www\./i, "")
-      .toLowerCase();
+let activeYouTubeId = null;
 
-    let videoId = "";
+const listeners = new Set();
 
-    if (host === "youtu.be") {
-      videoId =
-        parsedUrl.pathname.split("/").filter(Boolean)[0] || "";
-    } else if (
-      [
-        "youtube.com",
-        "m.youtube.com",
-        "youtube-nocookie.com",
-      ].includes(host)
-    ) {
-      const pathParts = parsedUrl.pathname
-        .split("/")
-        .filter(Boolean);
+function setActiveYouTube(id) {
+  if (activeYouTubeId === id) return;
 
-      if (
-        ["embed", "shorts", "live"].includes(pathParts[0])
-      ) {
-        videoId = pathParts[1] || "";
-      } else {
-        videoId = parsedUrl.searchParams.get("v") || "";
-      }
-    }
+  activeYouTubeId = id;
+  listeners.forEach((listener) => listener());
+}
 
-    if (!/^[a-zA-Z0-9_-]{11}$/.test(videoId)) {
-      return null;
-    }
+function subscribe(listener) {
+  listeners.add(listener);
 
-    return `https://www.youtube-nocookie.com/embed/${videoId}`;
-  } catch {
-    return null;
+  return () => listeners.delete(listener);
+}
+
+function getActiveYouTube() {
+  return activeYouTubeId;
+}
+
+function pauseLocalVideos(except) {
+  document.querySelectorAll(".media-video video").forEach((video) => {
+    if (video !== except) video.pause();
+  });
+}
+
+// Menampilkan thumbnail dengan tombol play. Pemutar YouTube baru dimuat
+// saat diklik, dan dilepas lagi saat video lain diputar.
+function YouTubeEmbed({ src, title, isShorts }) {
+  const uid = useId();
+
+  const activeId = useSyncExternalStore(
+    subscribe,
+    getActiveYouTube,
+    getActiveYouTube
+  );
+
+  const playing = activeId === uid;
+
+  // Bila komponen dilepas saat sedang aktif, kosongkan status aktif.
+  useEffect(
+    () => () => {
+      if (activeYouTubeId === uid) setActiveYouTube(null);
+    },
+    [uid]
+  );
+
+  const id = getYouTubeId(src);
+
+  if (!id) {
+    return <p className="media-error">Invalid YouTube URL.</p>;
   }
+
+  const label = title || "YouTube portfolio video";
+
+  function handlePlay() {
+    pauseLocalVideos(null);
+    setActiveYouTube(uid);
+  }
+
+  return (
+    <div
+      className={`media-item media-youtube ${
+        isShorts ? "media-youtube-short" : ""
+      }`}
+    >
+      {playing ? (
+        <iframe
+          src={`https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&playsinline=1`}
+          title={label}
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+          referrerPolicy="strict-origin-when-cross-origin"
+          allowFullScreen
+        />
+      ) : (
+        <button
+          type="button"
+          className="media-youtube-facade"
+          onClick={handlePlay}
+          aria-label={`Play ${label}`}
+        >
+          <img
+            src={getYouTubeThumbnail(id)}
+            alt=""
+            loading="lazy"
+            decoding="async"
+          />
+
+          <span className="media-youtube-play" aria-hidden="true" />
+        </button>
+      )}
+    </div>
+  );
 }
 
 function MediaRenderer({ media }) {
@@ -99,6 +160,10 @@ function MediaRenderer({ media }) {
           playsInline
           preload="metadata"
           poster={poster ? resolveMediaUrl(poster) : undefined}
+          onPlay={(event) => {
+            setActiveYouTube(null);
+            pauseLocalVideos(event.currentTarget);
+          }}
         >
           <source src={mediaUrl} />
           Your browser does not support video playback.
@@ -109,32 +174,12 @@ function MediaRenderer({ media }) {
 
   // YOUTUBE & YOUTUBE SHORTS
   if (type === "youtube" || type === "youtube-shorts") {
-    const embedUrl = getYouTubeEmbedUrl(src);
-    const isShorts = type === "youtube-shorts";
-
-    if (!embedUrl) {
-      return (
-        <p className="media-error">
-          Invalid YouTube URL.
-        </p>
-      );
-    }
-
     return (
-      <div
-        className={`media-item media-youtube ${
-          isShorts ? "media-youtube-short" : ""
-        }`}
-      >
-        <iframe
-          src={embedUrl}
-          title={title || "YouTube portfolio video"}
-          loading="lazy"
-          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-          referrerPolicy="strict-origin-when-cross-origin"
-          allowFullScreen
-        />
-      </div>
+      <YouTubeEmbed
+        src={src}
+        title={title}
+        isShorts={type === "youtube-shorts"}
+      />
     );
   }
 

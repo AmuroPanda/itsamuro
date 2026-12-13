@@ -5,6 +5,8 @@ import PageHero from "../components/PageHero";
 
 import portfolio from "../data/portfolio";
 import generatedMedia from "../data/generatedMedia";
+import mediaManagerData from "../data/mediaManager.json";
+import { getYouTubeId, getYouTubeThumbnail } from "../utils/youtube";
 
 import "../styles/portfolio.css";
 
@@ -56,7 +58,27 @@ function hasSubcategoryContent(subcategory) {
   );
 }
 
-// Gambar thumbnail untuk kartu: cover pertama, atau gambar pertama di galeri.
+// Thumbnail dari video YouTube pertama (untuk kategori video).
+function getVideoCover(subcategory) {
+  const saved = subcategory.assetPath
+    ? mediaManagerData[subcategory.assetPath]?.youtubeProjects
+    : null;
+
+  const projects = saved?.length ? saved : subcategory.projects || [];
+
+  for (const project of projects) {
+    for (const media of project.media || []) {
+      const id = getYouTubeId(media.src);
+
+      if (id) return getYouTubeThumbnail(id);
+    }
+  }
+
+  return null;
+}
+
+// Gambar thumbnail untuk kartu: cover pertama, gambar pertama di galeri,
+// atau thumbnail video pertama.
 function getSubcategoryCover(subcategory) {
   const entries = getMatchingEntries(subcategory.assetPath);
 
@@ -70,7 +92,7 @@ function getSubcategoryCover(subcategory) {
     if (image) return image.src;
   }
 
-  return null;
+  return getVideoCover(subcategory);
 }
 
 const visiblePortfolio = portfolio.map((company) => ({

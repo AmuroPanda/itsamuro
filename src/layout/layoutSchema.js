@@ -2,7 +2,7 @@
 //
 // {
 //   schemaVersion: 2,
-//   desktop: { "<page>::<selector>": { fontSize: "24px", ... } },
+//   desktop: { "<page>::<selector>": { fontSize: "24px", text: "...", ... } },
 //   tablet:  { ... },
 //   mobile:  { ... }
 // }
@@ -61,6 +61,9 @@ const isColor = (value) => COLOR.test(value);
 const oneOf = (...list) => (value) => list.includes(value);
 
 const RULES = {
+  // Teks diterapkan lewat textContent (bukan HTML), jadi aman.
+  text: (value) => value.trim().length > 0 && value.length <= 2000,
+
   fontFamily: (value) => /^[\w\s"',.-]{1,140}$/.test(value),
   fontSize: isLength,
   fontWeight: oneOf("100", "200", "300", "400", "500", "600", "700", "800", "900"),
