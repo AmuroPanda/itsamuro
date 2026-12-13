@@ -46,6 +46,8 @@ const FRAME_STYLE = `
   [data-le-moving] { cursor: grabbing !important; user-select: none !important; }
 `;
 
+const MAX_HISTORY = 50;
+
 function readFramePath(frameWindow) {
   const hash = frameWindow.location.hash.replace(/^#/, "");
 
@@ -71,8 +73,7 @@ function LayoutEditor() {
   const [layout, setLayout] = useState(null);
   const [saved, setSaved] = useState(null);
 
-  const [past, setPast] = useState([]);
-  const [future, setFuture] = useState([]);
+  const [historySize, setHistorySize] = useState({ past: 0, future: 0 });
 
   const [device, setDevice] = useState("desktop");
   const [widths, setWidths] = useState(() =>
@@ -98,12 +99,14 @@ function LayoutEditor() {
   const resizeRef = useRef(null);
 
   const layoutRef = useRef(null);
+  const pastRef = useRef([]);
+  const futureRef = useRef([]);
   const deviceRef = useRef("desktop");
   const selectedRef = useRef(null);
   const browseRef = useRef(false);
   const lastEditRef = useRef({ key: null, time: 0 });
   const suppressClickRef = useRef(false);
-  const selectElementRef = useRef(null);
+  const selectElementRef = useRef(() => {});
   const actionsRef = useRef({});
 
   const deviceInfo = getDevice(device);
@@ -111,29 +114,45 @@ function LayoutEditor() {
 
   const dirty = Boolean(saved && layout && !isSameLayout(saved, layout));
 
+  const scale = Math.min(1, stage.width / width);
+  const frameHeight = Math.max(320, Math.floor(stage.height / scale));
+
   /* =========================================
-     HISTORY
+     HISTORY (disimpan di ref, tanpa efek samping di updater)
      ========================================= */
 
-  const commit = useCallback((next, coalesceKey) => {
-    const now = Date.now();
-    const last = lastEditRef.current;
-
-    const coalesce =
-      coalesceKey && last.key === coalesceKey && now - last.time < 900;
-
-    if (!coalesce) {
-      const previous = layoutRef.current;
-
-      setPast((stack) => [...stack.slice(-49), previous]);
-    }
-
-    lastEditRef.current = { key: coalesceKey || null, time: now };
-
-    setFuture([]);
-    layoutRef.current = next;
-    setLayout(next);
+  const syncHistory = useCallback(() => {
+    setHistorySize({
+      past: pastRef.current.length,
+      future: futureRef.current.length,
+    });
   }, []);
+
+  const commit = useCallback(
+    (next, coalesceKey) => {
+      const now = Date.now();
+      const last = lastEditRef.current;
+
+      const coalesce =
+        coalesceKey && last.key === coalesceKey && now - last.time < 900;
+
+      if (!coalesce) {
+        pastRef.current = [
+          ...pastRef.current.slice(-(MAX_HISTORY - 1)),
+          layoutRef.current,
+        ];
+      }
+
+      lastEditRef.current = { key: coalesceKey || null, time: now };
+
+      futureRef.current = [];
+      layoutRef.current = next;
+
+      setLayout(next);
+      syncHistory();
+    },
+    [syncHistory]
+  );
 
   const applyProps = useCallback(
     (key, changes) => {
@@ -196,36 +215,41 @@ function LayoutEditor() {
   );
 
   const undo = useCallback(() => {
-    setPast((stack) => {
-      if (!stack.length) return stack;
+    if (!pastRef.current.length) return;
 
-      const previous = stack[stack.length - 1];
+    const previous = pastRef.current[pastRef.current.length - 1];
 
-      setFuture((items) => [...items, layoutRef.current]);
+    pastRef.current = pastRef.current.slice(0, -1);
+    futureRef.current = [...futureRef.current, layoutRef.current];
 
-      layoutRef.current = previous;
-      setLayout(previous);
-      lastEditRef.current = { key: null, time: 0 };
+    layoutRef.current = previous;
+    lastEditRef.current = { key: null, time: 0 };
 
-      return stack.slice(0, -1);
-    });
-  }, []);
+    setLayout(previous);
+    syncHistory();
+  }, [syncHistory]);
 
   const redo = useCallback(() => {
-    setFuture((stack) => {
-      if (!stack.length) return stack;
+    if (!futureRef.current.length) return;
 
-      const next = stack[stack.length - 1];
+    const next = futureRef.current[futureRef.current.length - 1];
 
-      setPast((items) => [...items, layoutRef.current]);
+    futureRef.current = futureRef.current.slice(0, -1);
+    pastRef.current = [...pastRef.current, layoutRef.current];
 
-      layoutRef.current = next;
-      setLayout(next);
-      lastEditRef.current = { key: null, time: 0 };
+    layoutRef.current = next;
+    lastEditRef.current = { key: null, time: 0 };
 
-      return stack.slice(0, -1);
-    });
-  }, []);
+    setLayout(next);
+    syncHistory();
+  }, [syncHistory]);
+
+  function resetHistory() {
+    pastRef.current = [];
+    futureRef.current = [];
+    lastEditRef.current = { key: null, time: 0 };
+    syncHistory();
+  }
 
   /* =========================================
      OPEN / CLOSE / SAVE
@@ -255,8 +279,7 @@ function LayoutEditor() {
       layoutRef.current = normalized;
       setSaved(normalized);
       setLayout(normalized);
-      setPast([]);
-      setFuture([]);
+      resetHistory();
     } catch (error) {
       setStatus(error.message || "Gagal memuat layout.");
     }
@@ -280,6 +303,7 @@ function LayoutEditor() {
     setLayout(null);
     setSaved(null);
     layoutRef.current = null;
+    resetHistory();
   }
 
   const save = useCallback(async () => {
@@ -415,15 +439,12 @@ function LayoutEditor() {
     setMoveMode(false);
   }
 
-  const setDeviceWidth = useCallback(
-    (value) => {
-      const info = getDevice(deviceRef.current);
-      const clamped = Math.max(info.min, Math.min(info.max, Math.round(value)));
+  const setDeviceWidth = useCallback((value) => {
+    const info = getDevice(deviceRef.current);
+    const clamped = Math.max(info.min, Math.min(info.max, Math.round(value)));
 
-      setWidths((previous) => ({ ...previous, [info.id]: clamped }));
-    },
-    []
-  );
+    setWidths((previous) => ({ ...previous, [info.id]: clamped }));
+  }, []);
 
   useEffect(() => {
     setWidthText(String(width));
@@ -511,8 +532,6 @@ function LayoutEditor() {
     setMoveMode(false);
   }, []);
 
-  selectElementRef.current = selectElement;
-
   function selectParent() {
     const parent = selectedRef.current?.element.parentElement;
 
@@ -522,6 +541,12 @@ function LayoutEditor() {
   /* =========================================
      EFFECTS
      ========================================= */
+
+  // Ref diperbarui setelah render agar handler selalu memakai versi terbaru.
+  useEffect(() => {
+    actionsRef.current = { applyProps, save, undo, redo };
+    selectElementRef.current = selectElement;
+  });
 
   useEffect(() => {
     browseRef.current = browseMode;
@@ -581,6 +606,11 @@ function LayoutEditor() {
     if (!frameDoc) return undefined;
 
     const frameWindow = frameDoc.defaultView;
+    const frameHistory = frameWindow.history;
+
+    const originalPush = frameHistory.pushState;
+    const originalReplace = frameHistory.replaceState;
+
     let hovered = null;
 
     function targetOf(event) {
@@ -629,23 +659,46 @@ function LayoutEditor() {
       }
     }
 
-    function onHash() {
+    function onRouteChange() {
       setSelected(null);
       selectedRef.current = null;
       setMoveMode(false);
       setRoute(readFramePath(frameWindow));
     }
 
+    // HashRouter berpindah halaman lewat pushState, yang tidak memicu
+    // hashchange. Bungkus agar perubahan rute selalu terdeteksi.
+    frameHistory.pushState = function pushState(...args) {
+      const result = originalPush.apply(this, args);
+
+      onRouteChange();
+
+      return result;
+    };
+
+    frameHistory.replaceState = function replaceState(...args) {
+      const result = originalReplace.apply(this, args);
+
+      onRouteChange();
+
+      return result;
+    };
+
     frameDoc.addEventListener("click", onClick, true);
     frameDoc.addEventListener("mouseover", onOver, true);
     frameDoc.documentElement.addEventListener("mouseleave", onLeave);
-    frameWindow.addEventListener("hashchange", onHash);
+    frameWindow.addEventListener("hashchange", onRouteChange);
+    frameWindow.addEventListener("popstate", onRouteChange);
 
     return () => {
+      frameHistory.pushState = originalPush;
+      frameHistory.replaceState = originalReplace;
+
       frameDoc.removeEventListener("click", onClick, true);
       frameDoc.removeEventListener("mouseover", onOver, true);
       frameDoc.documentElement.removeEventListener("mouseleave", onLeave);
-      frameWindow.removeEventListener("hashchange", onHash);
+      frameWindow.removeEventListener("hashchange", onRouteChange);
+      frameWindow.removeEventListener("popstate", onRouteChange);
     };
   }, [frameDoc]);
 
@@ -739,7 +792,11 @@ function LayoutEditor() {
       drag.x = Math.round(drag.baseX + dx);
       drag.y = Math.round(drag.baseY + dy);
 
-      element.style.setProperty("translate", `${drag.x}px ${drag.y}px`, "important");
+      element.style.setProperty(
+        "translate",
+        `${drag.x}px ${drag.y}px`,
+        "important"
+      );
     }
 
     function onUp() {
@@ -818,8 +875,6 @@ function LayoutEditor() {
     };
   }, [isOpen, frameDoc]);
 
-  actionsRef.current = { applyProps, save, undo, redo };
-
   /* =========================================
      RENDER
      ========================================= */
@@ -832,9 +887,6 @@ function LayoutEditor() {
       </button>
     );
   }
-
-  const scale = Math.min(1, stage.width / width);
-  const frameHeight = Math.max(320, Math.floor(stage.height / scale));
 
   const entry = selected && layout ? layout[device][selected.key] || {} : {};
   const savedEntry =
@@ -953,19 +1005,39 @@ function LayoutEditor() {
         </button>
 
         <div className="le-actions">
-          <button type="button" className="le-tool" onClick={undo} disabled={!past.length}>
+          <button
+            type="button"
+            className="le-tool"
+            onClick={undo}
+            disabled={!historySize.past}
+          >
             ↶ UNDO
           </button>
 
-          <button type="button" className="le-tool" onClick={redo} disabled={!future.length}>
+          <button
+            type="button"
+            className="le-tool"
+            onClick={redo}
+            disabled={!historySize.future}
+          >
             ↷ REDO
           </button>
 
-          <button type="button" className="le-tool" onClick={discardChanges} disabled={!dirty}>
+          <button
+            type="button"
+            className="le-tool"
+            onClick={discardChanges}
+            disabled={!dirty}
+          >
             DISCARD
           </button>
 
-          <button type="button" className="le-save" onClick={save} disabled={!dirty}>
+          <button
+            type="button"
+            className="le-save"
+            onClick={save}
+            disabled={!dirty}
+          >
             SAVE
           </button>
 
@@ -1012,7 +1084,8 @@ function LayoutEditor() {
             </div>
 
             <p className="le-frame-caption">
-              {deviceInfo.label.toUpperCase()} · {width}px · {Math.round(scale * 100)}%
+              {deviceInfo.label.toUpperCase()} · {width}px ·{" "}
+              {Math.round(scale * 100)}%
             </p>
           </>
         )}
@@ -1054,7 +1127,9 @@ function LayoutEditor() {
           <h3>Hidden ({hiddenItems.length})</h3>
 
           {hiddenItems.length === 0 ? (
-            <p className="le-help">Tidak ada elemen tersembunyi di halaman ini.</p>
+            <p className="le-help">
+              Tidak ada elemen tersembunyi di halaman ini.
+            </p>
           ) : (
             hiddenItems.map((item) => (
               <div className="le-hidden-item" key={item.key}>
@@ -1076,16 +1151,28 @@ function LayoutEditor() {
 
           <div className="le-actions-row">
             {device !== "desktop" && (
-              <button type="button" className="le-small-button" onClick={copyFromDesktop}>
+              <button
+                type="button"
+                className="le-small-button"
+                onClick={copyFromDesktop}
+              >
                 COPY FROM DESKTOP
               </button>
             )}
 
-            <button type="button" className="le-small-button" onClick={resetDevice}>
+            <button
+              type="button"
+              className="le-small-button"
+              onClick={resetDevice}
+            >
               RESET {deviceInfo.label.toUpperCase()}
             </button>
 
-            <button type="button" className="le-small-button" onClick={exportLayout}>
+            <button
+              type="button"
+              className="le-small-button"
+              onClick={exportLayout}
+            >
               EXPORT JSON
             </button>
 

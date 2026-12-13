@@ -2,6 +2,7 @@
    TOP BAR / NAVIGATION
    Semua link memiliki ukuran dan berat font yang sama.
    Yang berubah antara aktif dan tidak hanya warna dan garis.
+   Breakpoint mobile: 600px (sama dengan Edit Layout).
    ========================================= */
 
 .top-bar {
@@ -39,11 +40,14 @@
   border-bottom-color: rgba(255, 255, 255, 0.12);
 }
 
-.top-bar.is-dark :focus-visible {
+.top-bar.is-dark :focus-visible,
+.top-bar.is-open :focus-visible {
   outline-color: #ffffff;
 }
 
 .top-logo {
+  position: relative;
+  z-index: 2;
   justify-self: start;
 
   font-size: 24px;
@@ -57,6 +61,10 @@
 
 .top-logo:hover {
   opacity: 0.65;
+}
+
+.top-toggle {
+  display: none;
 }
 
 .top-nav {
@@ -105,32 +113,134 @@
   transform: scaleX(1);
 }
 
-/* MOBILE */
+/* =========================================
+   MOBILE: menu layar penuh
+   ========================================= */
 
-@media (max-width: 640px) {
+@media (max-width: 600px) {
   .top-bar {
-    grid-template-columns: 1fr;
+    grid-template-columns: 1fr auto;
     gap: 12px;
 
-    min-height: auto;
-    padding-top: 18px;
-    padding-bottom: 10px;
+    min-height: 64px;
+  }
+
+  .top-bar.is-open {
+    background: #060606;
+    color: #ffffff;
+    border-bottom-color: transparent;
   }
 
   .top-logo {
     font-size: 22px;
   }
 
+  /* Tombol hamburger */
+
+  .top-toggle {
+    position: relative;
+    z-index: 2;
+
+    display: block;
+    justify-self: end;
+
+    width: 44px;
+    height: 44px;
+    margin-right: -10px;
+    padding: 0;
+
+    border: 0;
+    background: transparent;
+    color: inherit;
+  }
+
+  .top-toggle span {
+    position: absolute;
+    left: 10px;
+
+    width: 24px;
+    height: 2px;
+
+    background: currentColor;
+    transition:
+      transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1),
+      top 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .top-toggle span:nth-child(1) {
+    top: 16px;
+  }
+
+  .top-toggle span:nth-child(2) {
+    top: 26px;
+  }
+
+  .top-bar.is-open .top-toggle span:nth-child(1) {
+    top: 21px;
+    transform: rotate(45deg);
+  }
+
+  .top-bar.is-open .top-toggle span:nth-child(2) {
+    top: 21px;
+    transform: rotate(-45deg);
+  }
+
+  /* Menu */
+
   .top-nav {
-    justify-self: start;
-    gap: 22px;
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    justify-self: stretch;
+    gap: 6px;
+
+    padding: 90px var(--page-padding) 40px;
+
+    background: #060606;
+
+    visibility: hidden;
+    opacity: 0;
+    transition:
+      opacity 0.3s ease,
+      visibility 0s linear 0.3s;
+  }
+
+  .top-bar.is-open .top-nav {
+    visibility: visible;
+    opacity: 1;
+    transition: opacity 0.3s ease;
   }
 
   .top-link {
-    min-height: 40px;
-    display: inline-flex;
-    align-items: center;
-    padding: 0;
+    padding: 6px 0;
+
+    font-size: clamp(36px, 12vw, 60px);
+    font-weight: 700;
+    line-height: 1.1;
+    letter-spacing: -0.04em;
+    color: rgba(255, 255, 255, 0.62);
+
+    opacity: 0;
+    transform: translateY(16px);
+    transition:
+      color 0.2s ease,
+      opacity 0.4s ease calc(var(--n, 0) * 60ms + 80ms),
+      transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1)
+        calc(var(--n, 0) * 60ms + 80ms);
+  }
+
+  .top-bar.is-open .top-link {
+    opacity: 1;
+    transform: none;
+  }
+
+  .top-link:hover,
+  .top-link.is-active {
+    color: #ffffff;
   }
 }
 
@@ -138,7 +248,9 @@
   .top-bar,
   .top-logo,
   .top-link,
-  .top-link::after {
+  .top-link::after,
+  .top-toggle span,
+  .top-nav {
     transition: none;
   }
 }
