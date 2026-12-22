@@ -1,4 +1,15 @@
 /* =========================================
+   JUDUL VIDEO: tidak ditampilkan
+   Berlaku untuk semua video (lama dan baru).
+   Judul tetap tersimpan di Media Manager.
+   ========================================= */
+
+.youtube-video-card h3,
+.shorts-video-card h3 {
+  display: none;
+}
+
+/* =========================================
    YOUTUBE FACADE (thumbnail + tombol play)
    ========================================= */
 

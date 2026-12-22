@@ -1,6 +1,10 @@
 import { useEffect, useId, useSyncExternalStore } from "react";
 
-import { getYouTubeId, getYouTubeThumbnail } from "../utils/youtube";
+import {
+  getYouTubeId,
+  getYouTubeThumbnail,
+  handleThumbnailFallback,
+} from "../utils/youtube";
 
 import "../styles/media-renderer.css";
 import "../styles/youtube-facade.css";
@@ -113,6 +117,8 @@ function YouTubeEmbed({ src, title, isShorts }) {
             alt=""
             loading="lazy"
             decoding="async"
+            onLoad={handleThumbnailFallback}
+            onError={handleThumbnailFallback}
           />
 
           <span className="media-youtube-play" aria-hidden="true" />

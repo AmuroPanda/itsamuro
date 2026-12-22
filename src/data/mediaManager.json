@@ -9,6 +9,16 @@
         "media": [
           {
             "type": "youtube-shorts",
+            "src": "https://youtube.com/shorts/xA4PyL5cFJw?feature=share",
+            "title": "Video 7"
+          },
+          {
+            "type": "youtube-shorts",
+            "src": "https://youtube.com/shorts/EFRLxp069V4?feature=share",
+            "title": "Video 8"
+          },
+          {
+            "type": "youtube-shorts",
             "src": "https://youtube.com/shorts/4zO70pXOyFs?feature=share",
             "title": "Video 6"
           },
@@ -26,6 +36,11 @@
             "type": "youtube-shorts",
             "src": "https://youtube.com/shorts/Zu7zOMKJN6w",
             "title": "Stop'N'Go Short 03"
+          },
+          {
+            "type": "youtube-shorts",
+            "src": "https://youtube.com/shorts/jyddjWTKO1s?feature=share",
+            "title": "Video 9"
           },
           {
             "type": "youtube-shorts",
@@ -174,6 +189,19 @@
       "Stop N Go_Greetings Hari Pahlawan.webp",
       "Sumpah Pemuda_Shine.jpg",
       "Sumpah Pemuda_Stop.jpg"
+    ],
+    "youtubeProjects": []
+  },
+  "Stop N Go/Commerce/Sales Campaign": {
+    "order": [
+      "Banner Marketplace_Payday Savings_2000 x 1000 px_Shopee.png",
+      "Banner Marketplace Shopee_2000 x 1000 px.png",
+      "IGS Motion_Flash Sale Year End Leather Care.png",
+      "Tokopedia_Banner Payday Special Sale_Year End Leather Care.png",
+      "IG Story_Flash Sale 11.11_1-3.jpg",
+      "IG Story_Flash Sale 11.11_4-6.jpg",
+      "IG Story_Flash Sale 11.11_7-9.jpg",
+      "IG Story_Flash Sale 11.11_10-11.jpg"
     ],
     "youtubeProjects": []
   }

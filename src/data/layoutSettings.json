@@ -182,6 +182,15 @@
     },
     "about::body > div > main.abt-page > div.abt-body > section.abt-section:nth-of-type(2) > div.abt-rows > article.abt-row:nth-of-type(4) > span.abt-row-period:nth-of-type(2)": {
       "text": "Oct 2026 - Present"
+    },
+    "gallery::body > div > main.gallery-page > section.project-grid:nth-of-type(2) > article.project-card.project-card-shorts-grid > div.shorts-video-grid:nth-of-type(2) > article.shorts-video-card:nth-of-type(9) > h3": {
+      "hidden": true
+    },
+    "gallery::body > div > main.gallery-page > section.project-grid:nth-of-type(2) > article.project-card.project-card-shorts-grid > div.shorts-video-grid:nth-of-type(2) > article.shorts-video-card:nth-of-type(8) > h3": {
+      "hidden": true
+    },
+    "gallery::body > div > main.gallery-page > section.project-grid:nth-of-type(2) > article.project-card.project-card-shorts-grid > div.shorts-video-grid:nth-of-type(2) > article.shorts-video-card:nth-of-type(7) > h3": {
+      "hidden": true
     }
   },
   "tablet": {
@@ -361,6 +370,15 @@
     },
     "about::body > div > main.abt-page > div.abt-body > section.abt-section:nth-of-type(2) > div.abt-rows > article.abt-row:nth-of-type(4) > span.abt-row-period:nth-of-type(2)": {
       "text": "Oct 2026 - Present"
+    },
+    "gallery::body > div > main.gallery-page > section.project-grid:nth-of-type(2) > article.project-card.project-card-shorts-grid > div.shorts-video-grid:nth-of-type(2) > article.shorts-video-card:nth-of-type(7) > h3": {
+      "hidden": true
+    },
+    "gallery::body > div > main.gallery-page > section.project-grid:nth-of-type(2) > article.project-card.project-card-shorts-grid > div.shorts-video-grid:nth-of-type(2) > article.shorts-video-card:nth-of-type(8) > h3": {
+      "hidden": true
+    },
+    "gallery::body > div > main.gallery-page > section.project-grid:nth-of-type(2) > article.project-card.project-card-shorts-grid > div.shorts-video-grid:nth-of-type(2) > article.shorts-video-card:nth-of-type(9) > h3": {
+      "hidden": true
     }
   },
   "mobile": {
@@ -543,6 +561,15 @@
     },
     "about::body > div > main.abt-page > div.abt-body > section.abt-section:nth-of-type(2) > div.abt-rows > article.abt-row:nth-of-type(4) > span.abt-row-period:nth-of-type(2)": {
       "text": "Oct 2026 - Present"
+    },
+    "gallery::body > div > main.gallery-page > section.project-grid:nth-of-type(2) > article.project-card.project-card-shorts-grid > div.shorts-video-grid:nth-of-type(2) > article.shorts-video-card:nth-of-type(9) > h3": {
+      "hidden": true
+    },
+    "gallery::body > div > main.gallery-page > section.project-grid:nth-of-type(2) > article.project-card.project-card-shorts-grid > div.shorts-video-grid:nth-of-type(2) > article.shorts-video-card:nth-of-type(8) > h3": {
+      "hidden": true
+    },
+    "gallery::body > div > main.gallery-page > section.project-grid:nth-of-type(2) > article.project-card.project-card-shorts-grid > div.shorts-video-grid:nth-of-type(2) > article.shorts-video-card:nth-of-type(7) > h3": {
+      "hidden": true
     }
   }
 }

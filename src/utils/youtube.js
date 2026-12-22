@@ -25,6 +25,29 @@ export function getYouTubeId(url) {
   }
 }
 
-export function getYouTubeThumbnail(id) {
-  return `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
+// maxresdefault = 1280x720 (tajam). Bila tidak tersedia, turun satu per satu.
+const THUMBNAIL_CHAIN = ["maxresdefault", "sddefault", "hqdefault"];
+
+export function getYouTubeThumbnail(id, quality = "maxresdefault") {
+  return `https://i.ytimg.com/vi/${id}/${quality}.jpg`;
+}
+
+// Pasang di <img onLoad onError>. YouTube mengembalikan error 404 atau gambar
+// placeholder kecil (120px) bila kualitas yang diminta tidak ada.
+export function handleThumbnailFallback(event) {
+  const image = event.currentTarget;
+
+  const match = image.src.match(/\/vi\/([^/]+)\/([a-z0-9]+)\.jpg/i);
+
+  if (!match) return;
+
+  const broken = event.type === "error" || image.naturalWidth <= 120;
+
+  if (!broken) return;
+
+  const index = THUMBNAIL_CHAIN.indexOf(match[2]);
+
+  if (index === -1 || index === THUMBNAIL_CHAIN.length - 1) return;
+
+  image.src = getYouTubeThumbnail(match[1], THUMBNAIL_CHAIN[index + 1]);
 }

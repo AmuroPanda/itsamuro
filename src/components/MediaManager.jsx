@@ -1,781 +1,1155 @@
-
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import portfolio from "../data/portfolio";
+import generatedMedia from "../data/generatedMedia";
 import mediaManagerData from "../data/mediaManager.json";
+import {
+  getYouTubeId,
+  getYouTubeThumbnail,
+  handleThumbnailFallback,
+} from "../utils/youtube";
 
 import "../styles/media-manager.css";
 
-function getYoutubeMode(url) {
-  return /youtube\.com\/shorts\//i.test(url)
-    ? "shorts-grid"
-    : "youtube-gallery";
+const API = "/__media-manager";
+const YOUTUBE_URL = /^https?:\/\/(www\.)?(youtube\.com|youtu\.be)\//i;
+
+const MODE_LABELS = {
+  "youtube-gallery": "Landscape videos",
+  "shorts-grid": "Portrait videos (Shorts)",
+};
+
+const UPLOAD_ACCEPT =
+  ".jpg,.jpeg,.png,.webp,.gif,.mp4,.webm,.mov,.mp3,.wav,.ogg,.m4a";
+
+/* =========================================
+   UTILITAS
+   ========================================= */
+
+async function api(path, options) {
+  const response = await fetch(`${API}${path}`, options);
+
+  let data = null;
+
+  try {
+    data = await response.json();
+  } catch {
+    data = null;
+  }
+
+  if (!response.ok || !data?.success) {
+    throw new Error(data?.message || "Permintaan gagal.");
+  }
+
+  return data;
 }
 
-function normalizeYoutubeProjects(projects) {
-  return (projects || []).map((project) => {
-    const isShortsGroup = project.mode === "shorts-grid";
-
-    return {
-      ...project,
-      media: (project.media || []).map((media) => {
-        const isShortsUrl = getYoutubeMode(media.src || "") === "shorts-grid";
-
-        return {
-          ...media,
-          type:
-            isShortsGroup || isShortsUrl
-              ? "youtube-shorts"
-              : "youtube",
-        };
-      }),
-    };
+function postJson(path, body) {
+  return api(path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
   });
 }
 
-function getInitialYoutubeProjects(subcategory, savedConfig) {
-  if (Array.isArray(savedConfig?.youtubeProjects)) {
-    return normalizeYoutubeProjects(savedConfig.youtubeProjects);
-  }
-
-  const projects = (subcategory.projects || [])
-    .filter(
-      (project) =>
-        project.mode === "youtube-gallery" ||
-        project.mode === "shorts-grid"
-    )
-    .map((project) => ({
-      ...project,
-      media: [...(project.media || [])],
-    }));
-
-  return normalizeYoutubeProjects(projects);
-}
-
-function readFileAsDataUrl(file) {
+function readAsDataUrl(file) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
 
-    reader.onload = () => resolve(reader.result);
-    reader.onerror = () =>
-      reject(new Error(`Gagal membaca file ${file.name}`));
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(new Error("File tidak bisa dibaca."));
 
     reader.readAsDataURL(file);
   });
 }
 
-function MediaManager() {
-  const subcategories = useMemo(
-    () =>
-      portfolio.flatMap((company) =>
-        company.categories.flatMap((category) =>
-          category.subcategories
-            .filter((subcategory) => subcategory.assetPath)
-            .map((subcategory) => ({
-              company,
-              category,
-              subcategory,
-            }))
-        )
-      ),
-    []
-  );
+// Urutan tersimpan lebih dulu, file baru menyusul di belakang
+// (sama dengan aturan generate-media.js).
+function applyOrder(files, order) {
+  if (!Array.isArray(order) || order.length === 0) return files;
 
-  const [selectedIndex, setSelectedIndex] = useState(0);
-  const [isOpen, setIsOpen] = useState(false);
-  const [files, setFiles] = useState([]);
-  const [youtubeProjects, setYoutubeProjects] = useState([]);
-  const [selectedVideoGroup, setSelectedVideoGroup] = useState(0);
-  const [newVideoUrl, setNewVideoUrl] = useState("");
-  const [newVideoTitle, setNewVideoTitle] = useState("");
-  const [newGroupTitle, setNewGroupTitle] = useState("");
-  const [status, setStatus] = useState("");
-  const [busy, setBusy] = useState(false);
+  const existing = new Set(files);
+  const listed = new Set(order);
 
-  const selected = subcategories[selectedIndex];
-  const assetPath = selected?.subcategory.assetPath;
+  return [
+    ...order.filter((name) => existing.has(name)),
+    ...files.filter((name) => !listed.has(name)),
+  ];
+}
 
-  async function loadState() {
-    if (!assetPath) return;
+function moveItem(list, from, to) {
+  const next = [...list];
+  const [item] = next.splice(from, 1);
 
-    try {
-      const response = await fetch(
-        `/__media-manager/state?assetPath=${encodeURIComponent(assetPath)}`
-      );
+  next.splice(to, 0, item);
 
-      const result = await response.json();
+  return next;
+}
 
-      if (!response.ok || !result.success) {
-        throw new Error(result.message || "Gagal membaca media.");
-      }
+function uniqueName(name, existing) {
+  const taken = new Set(existing.map((item) => item.toLowerCase()));
 
-      setFiles(result.files || []);
+  if (!taken.has(name.toLowerCase())) return name;
 
-      setYoutubeProjects(
-        getInitialYoutubeProjects(
-          selected.subcategory,
-          result.config || mediaManagerData[assetPath]
-        )
-      );
+  const dot = name.lastIndexOf(".");
+  const base = dot > 0 ? name.slice(0, dot) : name;
+  const extension = dot > 0 ? name.slice(dot) : "";
 
-      setSelectedVideoGroup(0);
-      setStatus("");
-    } catch (error) {
-      setStatus(error.message);
-    }
+  let counter = 2;
+
+  while (taken.has(`${base}-${counter}${extension}`.toLowerCase())) {
+    counter += 1;
   }
 
-  useEffect(() => {
-    if (isOpen) loadState();
+  return `${base}-${counter}${extension}`;
+}
 
-    // Memuat data ketika kategori yang dipilih berubah.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isOpen, selectedIndex]);
+function galleryUrl(assetPath, filename) {
+  const base = import.meta.env.BASE_URL || "/";
+  const clean = base.endsWith("/") ? base : `${base}/`;
 
-  async function saveConfig(
-    nextFiles = files,
-    nextProjects = youtubeProjects
-  ) {
-    const current = mediaManagerData[assetPath] || {};
+  const encoded = [
+    "assets",
+    "projects",
+    ...assetPath.split("/"),
+    "gallery",
+    filename,
+  ]
+    .map(encodeURIComponent)
+    .join("/");
 
-    const response = await fetch("/__media-manager/save", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        assetPath,
-        data: {
-          ...current,
-          order: nextFiles,
-          youtubeProjects: normalizeYoutubeProjects(nextProjects),
-        },
-      }),
-    });
+  return `${clean}${encoded}`;
+}
 
-    const result = await response.json();
+const isPicture = (name) => /\.(jpe?g|png|webp|gif)$/i.test(name);
+const isMovie = (name) => /\.(mp4|webm|mov)$/i.test(name);
 
-    if (!response.ok || !result.success) {
-      throw new Error(result.message || "Gagal menyimpan perubahan.");
-    }
-  }
+function cloneGroups(groups) {
+  return JSON.parse(JSON.stringify(groups));
+}
 
-  async function uploadFiles(event) {
-    const selectedFiles = Array.from(event.target.files || []);
+function initialGroups(subcategory) {
+  const saved = mediaManagerData[subcategory.assetPath]?.youtubeProjects;
 
-    if (!selectedFiles.length) return;
-
-    setBusy(true);
-    setStatus("Mengunggah file...");
-
-    try {
-      for (const file of selectedFiles) {
-        if (file.size > 25 * 1024 * 1024) {
-          throw new Error(`${file.name} melebihi batas 25 MB.`);
-        }
-
-        const data = await readFileAsDataUrl(file);
-
-        const response = await fetch("/__media-manager/upload", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            assetPath,
-            filename: file.name,
-            data,
-          }),
-        });
-
-        const result = await response.json();
-
-        if (!response.ok || !result.success) {
-          throw new Error(
-            result.message || `Gagal mengunggah ${file.name}`
-          );
-        }
-      }
-
-      await loadState();
-      setStatus("Upload berhasil. Gallery sudah diperbarui.");
-    } catch (error) {
-      setStatus(error.message);
-    } finally {
-      setBusy(false);
-      event.target.value = "";
-    }
-  }
-
-  async function deleteImage(filename) {
-    if (!window.confirm(`Hapus file "${filename}" dari proyek?`)) {
-      return;
-    }
-
-    setBusy(true);
-    setStatus("Menghapus file...");
-
-    try {
-      const response = await fetch("/__media-manager/delete", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          assetPath,
-          filename,
-        }),
-      });
-
-      const result = await response.json();
-
-      if (!response.ok || !result.success) {
-        throw new Error(result.message || "Gagal menghapus file.");
-      }
-
-      await loadState();
-      setStatus("File berhasil dihapus.");
-    } catch (error) {
-      setStatus(error.message);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function moveImage(index, direction) {
-    const nextFiles = [...files];
-    const targetIndex = index + direction;
-
-    if (targetIndex < 0 || targetIndex >= nextFiles.length || busy) {
-      return;
-    }
-
-    [nextFiles[index], nextFiles[targetIndex]] = [
-      nextFiles[targetIndex],
-      nextFiles[index],
-    ];
-
-    // Perbarui tampilan langsung tanpa menunggu server.
-    setFiles(nextFiles);
-    setBusy(true);
-    setStatus("Menyimpan urutan gambar...");
-
-    try {
-      await saveConfig(nextFiles, youtubeProjects);
-      setStatus("Urutan gambar berhasil disimpan.");
-    } catch (error) {
-      // Kembalikan data dari server jika penyimpanan gagal.
-      await loadState();
-      setStatus(error.message);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  function updateVideoGroup(index, updater) {
-    setYoutubeProjects((previous) =>
-      previous.map((project, projectIndex) =>
-        projectIndex === index ? updater(project) : project
-      )
-    );
-  }
-
-  async function saveVideos(nextProjects = youtubeProjects) {
-    setBusy(true);
-    setStatus("Menyimpan daftar video...");
-
-    try {
-      await saveConfig(files, nextProjects);
-      setYoutubeProjects(normalizeYoutubeProjects(nextProjects));
-      setStatus("Daftar video berhasil disimpan.");
-    } catch (error) {
-      setStatus(error.message);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function addVideo() {
-    const url = newVideoUrl.trim();
-
-    if (
-      !/^https?:\/\/(www\.)?(youtube\.com|youtu\.be)\//i.test(url)
-    ) {
-      setStatus("Masukkan URL video YouTube atau YouTube Shorts yang valid.");
-      return;
-    }
-
-    let nextProjects = [...youtubeProjects];
-    let groupIndex = selectedVideoGroup;
-
-    if (!nextProjects.length) {
-      nextProjects.push({
-        id: `youtube-${Date.now()}`,
-        title: "YouTube Videos",
-        mode: getYoutubeMode(url),
-        media: [],
-      });
-
-      groupIndex = 0;
-    }
-
-    const project = nextProjects[groupIndex];
-
-    if (!project) {
-      setStatus("Pilih grup video terlebih dahulu.");
-      return;
-    }
-
-    const isShorts =
-      project.mode === "shorts-grid" ||
-      getYoutubeMode(url) === "shorts-grid";
-
-    const media = {
-      type: isShorts ? "youtube-shorts" : "youtube",
-      src: url,
-      title:
-        newVideoTitle.trim() ||
-        `Video ${project.media.length + 1}`,
-    };
-
-    nextProjects[groupIndex] = {
-      ...project,
-      mode: isShorts ? "shorts-grid" : project.mode,
-      media: [...project.media, media],
-    };
-
-    setYoutubeProjects(normalizeYoutubeProjects(nextProjects));
-    setNewVideoUrl("");
-    setNewVideoTitle("");
-
-    await saveVideos(nextProjects);
-  }
-
-  async function deleteVideo(groupIndex, videoIndex) {
-    if (!window.confirm("Hapus video ini dari daftar?")) return;
-
-    const nextProjects = [...youtubeProjects];
-
-    nextProjects[groupIndex] = {
-      ...nextProjects[groupIndex],
-      media: nextProjects[groupIndex].media.filter(
-        (_, index) => index !== videoIndex
-      ),
-    };
-
-    setYoutubeProjects(nextProjects);
-    await saveVideos(nextProjects);
-  }
-
-  async function moveVideo(groupIndex, videoIndex, direction) {
-    if (busy) return;
-
-    const nextProjects = [...youtubeProjects];
-    const project = nextProjects[groupIndex];
-    const nextIndex = videoIndex + direction;
-
-    if (nextIndex < 0 || nextIndex >= project.media.length) return;
-
-    const media = [...project.media];
-
-    [media[videoIndex], media[nextIndex]] = [
-      media[nextIndex],
-      media[videoIndex],
-    ];
-
-    nextProjects[groupIndex] = {
-      ...project,
-      media,
-    };
-
-    // Perbarui tampilan langsung.
-    setYoutubeProjects(nextProjects);
-
-    await saveVideos(nextProjects);
-  }
-
-  async function addVideoGroup() {
-    const title = newGroupTitle.trim();
-
-    if (!title) {
-      setStatus("Isi nama grup video terlebih dahulu.");
-      return;
-    }
-
-    const nextProjects = [
-      ...youtubeProjects,
-      {
-        id: `youtube-${Date.now()}`,
-        title,
-        mode: "youtube-gallery",
-        media: [],
-      },
-    ];
-
-    setYoutubeProjects(nextProjects);
-    setSelectedVideoGroup(nextProjects.length - 1);
-    setNewGroupTitle("");
-
-    await saveVideos(nextProjects);
-  }
-
-  async function renameVideoGroup(index, title) {
-    const nextProjects = [...youtubeProjects];
-
-    nextProjects[index] = {
-      ...nextProjects[index],
-      title,
-    };
-
-    setYoutubeProjects(nextProjects);
-    await saveVideos(nextProjects);
-  }
-
-  async function deleteVideoGroup(index) {
-    const project = youtubeProjects[index];
-
-    if (
-      !window.confirm(
-        `Hapus grup "${project.title}" beserta daftar videonya?`
-      )
-    ) {
-      return;
-    }
-
-    const nextProjects = youtubeProjects.filter(
-      (_, projectIndex) => projectIndex !== index
+  const source =
+    saved ??
+    (subcategory.projects || []).filter(
+      (project) => project.mode in MODE_LABELS
     );
 
-    setYoutubeProjects(nextProjects);
-    setSelectedVideoGroup(0);
-    await saveVideos(nextProjects);
-  }
+  return cloneGroups(source);
+}
 
-  if (!import.meta.env.DEV) return null;
+/* =========================================
+   INPUT POSISI
+   ========================================= */
+
+function PositionInput({ index, total, onMove }) {
+  const [text, setText] = useState(null);
+
+  function commit() {
+    const number = parseInt(text, 10);
+
+    setText(null);
+
+    if (!Number.isFinite(number)) return;
+
+    const target = Math.max(1, Math.min(total, number)) - 1;
+
+    if (target !== index) onMove(index, target);
+  }
 
   return (
-    <>
-      <button
-        type="button"
-        className="media-manager-launcher"
-        onClick={() => setIsOpen(true)}
-      >
-        MEDIA MANAGER
-      </button>
-
-      {isOpen && (
-        <div className="media-manager-backdrop">
-          <section
-            className="media-manager-panel"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Media Manager"
-          >
-            <header className="media-manager-header">
-              <div>
-                <span>ITSAMURO / DEVELOPMENT TOOL</span>
-                <h2>Media Manager</h2>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setIsOpen(false)}
-                aria-label="Close Media Manager"
-              >
-                X
-              </button>
-            </header>
-
-            <div className="media-manager-content">
-              <label>
-                Pilih proyek
-                <select
-                  value={selectedIndex}
-                  onChange={(event) =>
-                    setSelectedIndex(Number(event.target.value))
-                  }
-                >
-                  {subcategories.map((item, index) => (
-                    <option
-                      value={index}
-                      key={`${item.company.slug}-${item.subcategory.id}`}
-                    >
-                      {item.company.name} / {item.category.label} /{" "}
-                      {item.subcategory.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-
-              <p className="media-manager-path">{assetPath}</p>
-
-              <section className="media-manager-section">
-                <div className="media-manager-section-heading">
-                  <div>
-                    <h3>Gallery Images</h3>
-                    <p>{files.length} file tersimpan</p>
-                  </div>
-
-                  <label className="media-manager-upload">
-                    + Add Images
-                    <input
-                      type="file"
-                      accept="image/*,.gif,.mp4,.webm,.mov,.mp3,.wav,.ogg,.m4a"
-                      multiple
-                      disabled={busy}
-                      onChange={uploadFiles}
-                    />
-                  </label>
-                </div>
-
-                {files.length === 0 ? (
-                  <p className="media-manager-empty">
-                    Belum ada file di folder gallery.
-                  </p>
-                ) : (
-                  <div className="media-manager-file-list">
-                    {files.map((filename, index) => (
-                      <div
-                        className="media-manager-file"
-                        key={filename}
-                      >
-                        <span className="media-manager-file-name">
-                          {filename}
-                        </span>
-
-                        <div>
-                          <button
-                            type="button"
-                            disabled={busy || index === 0}
-                            onClick={() => moveImage(index, -1)}
-                            title="Move up"
-                          >
-                            UP
-                          </button>
-
-                          <button
-                            type="button"
-                            disabled={
-                              busy || index === files.length - 1
-                            }
-                            onClick={() => moveImage(index, 1)}
-                            title="Move down"
-                          >
-                            DOWN
-                          </button>
-
-                          <button
-                            type="button"
-                            className="media-manager-delete"
-                            disabled={busy}
-                            onClick={() => deleteImage(filename)}
-                            title="Delete file"
-                          >
-                            X
-                          </button>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </section>
-
-              <section className="media-manager-section">
-                <div className="media-manager-section-heading">
-                  <div>
-                    <h3>YouTube Videos</h3>
-                    <p>
-                      {youtubeProjects.reduce(
-                        (total, project) =>
-                          total + project.media.length,
-                        0
-                      )}{" "}
-                      video tersimpan
-                    </p>
-                  </div>
-                </div>
-
-                <div className="media-manager-group-list">
-                  {youtubeProjects.map((project, index) => (
-                    <button
-                      type="button"
-                      key={project.id}
-                      className={
-                        selectedVideoGroup === index
-                          ? "media-manager-group active"
-                          : "media-manager-group"
-                      }
-                      onClick={() => setSelectedVideoGroup(index)}
-                    >
-                      {project.title} ({project.media.length})
-                    </button>
-                  ))}
-                </div>
-
-                <div className="media-manager-new-group">
-                  <input
-                    value={newGroupTitle}
-                    onChange={(event) =>
-                      setNewGroupTitle(event.target.value)
-                    }
-                    placeholder="Nama grup video baru"
-                  />
-
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={addVideoGroup}
-                  >
-                    Add Group
-                  </button>
-                </div>
-
-                {youtubeProjects[selectedVideoGroup] && (
-                  <>
-                    <div className="media-manager-group-edit">
-                      <input
-                        value={
-                          youtubeProjects[selectedVideoGroup].title
-                        }
-                        onChange={(event) =>
-                          updateVideoGroup(
-                            selectedVideoGroup,
-                            (project) => ({
-                              ...project,
-                              title: event.target.value,
-                            })
-                          )
-                        }
-                        onBlur={() =>
-                          renameVideoGroup(
-                            selectedVideoGroup,
-                            youtubeProjects[selectedVideoGroup].title
-                          )
-                        }
-                        aria-label="Video group title"
-                      />
-
-                      <button
-                        type="button"
-                        className="media-manager-delete"
-                        disabled={busy}
-                        onClick={() =>
-                          deleteVideoGroup(selectedVideoGroup)
-                        }
-                      >
-                        Delete Group
-                      </button>
-                    </div>
-
-                    <div className="media-manager-video-form">
-                      <input
-                        value={newVideoTitle}
-                        onChange={(event) =>
-                          setNewVideoTitle(event.target.value)
-                        }
-                        placeholder="Judul video (opsional)"
-                      />
-
-                      <input
-                        value={newVideoUrl}
-                        onChange={(event) =>
-                          setNewVideoUrl(event.target.value)
-                        }
-                        placeholder="Tempel URL YouTube / Shorts"
-                      />
-
-                      <button
-                        type="button"
-                        disabled={busy}
-                        onClick={addVideo}
-                      >
-                        Add Video
-                      </button>
-                    </div>
-
-                    <div className="media-manager-video-list">
-                      {youtubeProjects[
-                        selectedVideoGroup
-                      ].media.map((media, index) => (
-                        <div
-                          className="media-manager-file"
-                          key={`${media.src}-${index}`}
-                        >
-                          <span className="media-manager-file-name">
-                            {media.title || media.src}
-                          </span>
-
-                          <div>
-                            <button
-                              type="button"
-                              disabled={busy || index === 0}
-                              onClick={() =>
-                                moveVideo(
-                                  selectedVideoGroup,
-                                  index,
-                                  -1
-                                )
-                              }
-                            >
-                              UP
-                            </button>
-
-                            <button
-                              type="button"
-                              disabled={
-                                busy ||
-                                index ===
-                                  youtubeProjects[
-                                    selectedVideoGroup
-                                  ].media.length -
-                                    1
-                              }
-                              onClick={() =>
-                                moveVideo(
-                                  selectedVideoGroup,
-                                  index,
-                                  1
-                                )
-                              }
-                            >
-                              DOWN
-                            </button>
-
-                            <button
-                              type="button"
-                              className="media-manager-delete"
-                              disabled={busy}
-                              onClick={() =>
-                                deleteVideo(
-                                  selectedVideoGroup,
-                                  index
-                                )
-                              }
-                            >
-                              X
-                            </button>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </>
-                )}
-              </section>
-
-              {status && (
-                <p className="media-manager-status">{status}</p>
-              )}
-
-              <p className="media-manager-note">
-                Perubahan disimpan ke folder proyek lokal. Pastikan
-                hasilnya sudah benar sebelum melakukan git push.
-              </p>
-            </div>
-          </section>
-        </div>
-      )}
-    </>
+    <input
+      type="number"
+      className="mm-position"
+      min={1}
+      max={total}
+      value={text ?? index + 1}
+      aria-label="Posisi"
+      onChange={(event) => setText(event.target.value)}
+      onBlur={commit}
+      onKeyDown={(event) => {
+        if (event.key === "Enter") event.currentTarget.blur();
+      }}
+    />
   );
 }
 
-export default MediaManager;
+/* =========================================
+   PANEL GAMBAR (urutan galeri)
+   ========================================= */
+
+function ImagesPanel({ assetPath, onDirty }) {
+  const [files, setFiles] = useState([]);
+  const [savedOrder, setSavedOrder] = useState([]);
+  const [config, setConfig] = useState({});
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  const [dragIndex, setDragIndex] = useState(null);
+  const [overIndex, setOverIndex] = useState(null);
+
+  const inputRef = useRef(null);
+
+  const dirty = JSON.stringify(files) !== JSON.stringify(savedOrder);
+
+  useEffect(() => {
+    onDirty(dirty);
+
+    return () => onDirty(false);
+  }, [dirty, onDirty]);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    api(`/state?assetPath=${encodeURIComponent(assetPath)}`)
+      .then((data) => {
+        if (cancelled) return;
+
+        const ordered = applyOrder(data.files, data.config?.order);
+
+        setFiles(ordered);
+        setSavedOrder(ordered);
+        setConfig(data.config || {});
+        setLoading(false);
+      })
+      .catch((error) => {
+        if (cancelled) return;
+
+        setMessage(error.message);
+        setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [assetPath]);
+
+  function reorder(from, to) {
+    setFiles((previous) => moveItem(previous, from, to));
+  }
+
+  async function save() {
+    setBusy(true);
+    setMessage("Menyimpan...");
+
+    try {
+      await postJson("/save", {
+        assetPath,
+        regenerate: true,
+        data: { ...config, order: files },
+      });
+
+      setSavedOrder(files);
+      setConfig((previous) => ({ ...previous, order: files }));
+      setMessage("Urutan tersimpan dan sudah diterapkan ke website.");
+    } catch (error) {
+      setMessage(error.message);
+    }
+
+    setBusy(false);
+  }
+
+  async function upload(fileList) {
+    const picked = [...fileList];
+
+    if (!picked.length) return;
+
+    setBusy(true);
+
+    const names = [...files];
+    const uploaded = [];
+    const errors = [];
+
+    for (const [index, file] of picked.entries()) {
+      setMessage(`Mengunggah ${index + 1} dari ${picked.length}...`);
+
+      try {
+        const filename = uniqueName(file.name, names);
+        const data = await readAsDataUrl(file);
+
+        await postJson("/upload", { assetPath, filename, data });
+
+        names.push(filename);
+        uploaded.push(filename);
+      } catch (error) {
+        errors.push(`${file.name}: ${error.message}`);
+      }
+    }
+
+    // File baru otomatis berada di posisi terakhir.
+    setFiles((previous) => [...previous, ...uploaded]);
+    setSavedOrder((previous) => [...previous, ...uploaded]);
+
+    setMessage(
+      errors.length
+        ? `${uploaded.length} berhasil. Gagal: ${errors.join(" | ")}`
+        : `${uploaded.length} file berhasil diunggah.`
+    );
+
+    setBusy(false);
+  }
+
+  async function remove(name) {
+    if (!window.confirm(`Hapus "${name}" secara permanen dari folder?`)) {
+      return;
+    }
+
+    setBusy(true);
+
+    try {
+      await postJson("/delete", { assetPath, filename: name });
+
+      setFiles((previous) => previous.filter((item) => item !== name));
+      setSavedOrder((previous) => previous.filter((item) => item !== name));
+      setMessage(`"${name}" dihapus.`);
+    } catch (error) {
+      setMessage(error.message);
+    }
+
+    setBusy(false);
+  }
+
+  function handleDrop(event, index) {
+    event.preventDefault();
+
+    if (dragIndex !== null && dragIndex !== index) {
+      reorder(dragIndex, index);
+    }
+
+    setDragIndex(null);
+    setOverIndex(null);
+  }
+
+  return (
+    <div className="mm-panel">
+      <div className="mm-bar">
+        <button
+          type="button"
+          className="mm-primary"
+          onClick={save}
+          disabled={!dirty || busy}
+        >
+          SAVE ORDER
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setFiles(savedOrder)}
+          disabled={!dirty || busy}
+        >
+          RESET
+        </button>
+
+        <button
+          type="button"
+          onClick={() => inputRef.current?.click()}
+          disabled={busy}
+        >
+          + UPLOAD
+        </button>
+
+        <input
+          ref={inputRef}
+          type="file"
+          multiple
+          hidden
+          accept={UPLOAD_ACCEPT}
+          onChange={(event) => {
+            upload(event.target.files);
+            event.target.value = "";
+          }}
+        />
+
+        {dirty && <span className="mm-badge">● BELUM DISIMPAN</span>}
+      </div>
+
+      <p className="mm-hint">
+        Seret kartu untuk mengubah posisi, atau pakai tombol panah dan kolom
+        nomor. Cover selalu tampil pertama di galeri. Gambar di sini mengikuti
+        setelahnya.
+      </p>
+
+      {message && <p className="mm-status">{message}</p>}
+
+      {loading ? (
+        <p className="mm-empty">Memuat...</p>
+      ) : files.length === 0 ? (
+        <p className="mm-empty">
+          Folder gallery masih kosong. Klik + UPLOAD untuk menambah gambar.
+        </p>
+      ) : (
+        <ol className="mm-grid">
+          {files.map((name, index) => (
+            <li
+              key={name}
+              className={[
+                "mm-card",
+                dragIndex === index ? "is-dragging" : "",
+                dragIndex !== null &&
+                overIndex === index &&
+                dragIndex !== index
+                  ? "is-over"
+                  : "",
+              ].join(" ")}
+              draggable={!busy}
+              onDragStart={(event) => {
+                setDragIndex(index);
+                event.dataTransfer.effectAllowed = "move";
+                event.dataTransfer.setData("text/plain", String(index));
+              }}
+              onDragOver={(event) => {
+                event.preventDefault();
+                setOverIndex(index);
+              }}
+              onDrop={(event) => handleDrop(event, index)}
+              onDragEnd={() => {
+                setDragIndex(null);
+                setOverIndex(null);
+              }}
+            >
+              <div className="mm-thumb">
+                {isPicture(name) ? (
+                  <img
+                    src={galleryUrl(assetPath, name)}
+                    alt=""
+                    loading="lazy"
+                    draggable={false}
+                  />
+                ) : (
+                  <span>{isMovie(name) ? "VIDEO" : "AUDIO"}</span>
+                )}
+
+                <b className="mm-index">{index + 1}</b>
+              </div>
+
+              <span className="mm-name" title={name}>
+                {name}
+              </span>
+
+              <div className="mm-actions">
+                <button
+                  type="button"
+                  title="Ke awal"
+                  disabled={index === 0}
+                  onClick={() => reorder(index, 0)}
+                >
+                  ⇤
+                </button>
+
+                <button
+                  type="button"
+                  title="Geser maju"
+                  disabled={index === 0}
+                  onClick={() => reorder(index, index - 1)}
+                >
+                  ←
+                </button>
+
+                <PositionInput
+                  index={index}
+                  total={files.length}
+                  onMove={reorder}
+                />
+
+                <button
+                  type="button"
+                  title="Geser mundur"
+                  disabled={index === files.length - 1}
+                  onClick={() => reorder(index, index + 1)}
+                >
+                  →
+                </button>
+
+                <button
+                  type="button"
+                  title="Ke akhir"
+                  disabled={index === files.length - 1}
+                  onClick={() => reorder(index, files.length - 1)}
+                >
+                  ⇥
+                </button>
+
+                <button
+                  type="button"
+                  className="mm-danger"
+                  title="Hapus file"
+                  disabled={busy}
+                  onClick={() => remove(name)}
+                >
+                  ×
+                </button>
+              </div>
+            </li>
+          ))}
+        </ol>
+      )}
+    </div>
+  );
+}
+
+/* =========================================
+   PANEL YOUTUBE
+   ========================================= */
+
+function AddVideo({ onAdd }) {
+  const [url, setUrl] = useState("");
+  const [error, setError] = useState("");
+
+  function submit() {
+    const result = onAdd(url.trim());
+
+    if (result) {
+      setError(result);
+    } else {
+      setUrl("");
+      setError("");
+    }
+  }
+
+  return (
+    <div className="mm-add">
+      <input
+        type="url"
+        value={url}
+        placeholder="Tempel link YouTube lalu tekan Enter"
+        aria-label="Link YouTube"
+        onChange={(event) => setUrl(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === "Enter") submit();
+        }}
+      />
+
+      <button type="button" onClick={submit}>
+        + ADD
+      </button>
+
+      {error && <span className="mm-error">{error}</span>}
+    </div>
+  );
+}
+
+function YouTubePanel({ subcategory, onDirty }) {
+  const assetPath = subcategory.assetPath;
+
+  const [config, setConfig] = useState(
+    () => mediaManagerData[assetPath] || {}
+  );
+
+  const [groups, setGroups] = useState(() => initialGroups(subcategory));
+
+  const [savedJson, setSavedJson] = useState(() =>
+    JSON.stringify(initialGroups(subcategory))
+  );
+
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+
+  const dirty = JSON.stringify(groups) !== savedJson;
+
+  useEffect(() => {
+    onDirty(dirty);
+
+    return () => onDirty(false);
+  }, [dirty, onDirty]);
+
+  function updateGroup(index, patch) {
+    setGroups((previous) =>
+      previous.map((group, i) => (i === index ? { ...group, ...patch } : group))
+    );
+  }
+
+  function updateMedia(groupIndex, mediaIndex, patch) {
+    setGroups((previous) =>
+      previous.map((group, i) =>
+        i === groupIndex
+          ? {
+              ...group,
+              media: group.media.map((item, j) =>
+                j === mediaIndex ? { ...item, ...patch } : item
+              ),
+            }
+          : group
+      )
+    );
+  }
+
+  function moveMedia(groupIndex, from, to) {
+    setGroups((previous) =>
+      previous.map((group, i) =>
+        i === groupIndex
+          ? { ...group, media: moveItem(group.media, from, to) }
+          : group
+      )
+    );
+  }
+
+  function removeMedia(groupIndex, mediaIndex) {
+    setGroups((previous) =>
+      previous.map((group, i) =>
+        i === groupIndex
+          ? {
+              ...group,
+              media: group.media.filter((_, j) => j !== mediaIndex),
+            }
+          : group
+      )
+    );
+  }
+
+  // Mengembalikan pesan error, atau null bila berhasil.
+  function addMedia(groupIndex, url) {
+    if (!YOUTUBE_URL.test(url) || !getYouTubeId(url)) {
+      return "Link YouTube tidak valid.";
+    }
+
+    setGroups((previous) =>
+      previous.map((group, i) =>
+        i === groupIndex
+          ? {
+              ...group,
+              media: [
+                ...group.media,
+                { src: url, title: `Video ${group.media.length + 1}` },
+              ],
+            }
+          : group
+      )
+    );
+
+    return null;
+  }
+
+  function addGroup(mode) {
+    setGroups((previous) => [
+      ...previous,
+      {
+        id: `group-${Date.now().toString(36)}`,
+        title: MODE_LABELS[mode],
+        mode,
+        media: [],
+      },
+    ]);
+  }
+
+  function removeGroup(index) {
+    if (!window.confirm("Hapus grup video ini beserta semua link-nya?")) {
+      return;
+    }
+
+    setGroups((previous) => previous.filter((_, i) => i !== index));
+  }
+
+  async function save() {
+    const errors = [];
+
+    groups.forEach((group) => {
+      group.media.forEach((item, index) => {
+        const src = (item.src || "").trim();
+
+        if (!YOUTUBE_URL.test(src) || !getYouTubeId(src)) {
+          errors.push(
+            `${group.title} #${index + 1}: link tidak valid (${src || "kosong"})`
+          );
+        }
+      });
+    });
+
+    if (errors.length) {
+      setMessage(errors.join(" | "));
+      return;
+    }
+
+    const cleaned = groups.map((group) => ({
+      id: group.id,
+      title: group.title.trim() || MODE_LABELS[group.mode],
+      mode: group.mode,
+      media: group.media.map((item, index) => ({
+        type: group.mode === "shorts-grid" ? "youtube-shorts" : "youtube",
+        src: item.src.trim(),
+        title: (item.title || "").trim() || `Video ${index + 1}`,
+      })),
+    }));
+
+    setBusy(true);
+    setMessage("Menyimpan...");
+
+    try {
+      await postJson("/save", {
+        assetPath,
+        data: { ...config, youtubeProjects: cleaned },
+      });
+
+      setConfig((previous) => ({ ...previous, youtubeProjects: cleaned }));
+      setGroups(cleaned);
+      setSavedJson(JSON.stringify(cleaned));
+      setMessage("Link video tersimpan.");
+    } catch (error) {
+      setMessage(error.message);
+    }
+
+    setBusy(false);
+  }
+
+  return (
+    <div className="mm-panel">
+      <div className="mm-bar">
+        <button
+          type="button"
+          className="mm-primary"
+          onClick={save}
+          disabled={!dirty || busy}
+        >
+          SAVE VIDEOS
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setGroups(JSON.parse(savedJson))}
+          disabled={!dirty || busy}
+        >
+          RESET
+        </button>
+
+        <button type="button" onClick={() => addGroup("youtube-gallery")}>
+          + LANDSCAPE GROUP
+        </button>
+
+        <button type="button" onClick={() => addGroup("shorts-grid")}>
+          + SHORTS GROUP
+        </button>
+
+        {dirty && <span className="mm-badge">● BELUM DISIMPAN</span>}
+      </div>
+
+      {message && <p className="mm-status">{message}</p>}
+
+      {groups.length === 0 && (
+        <p className="mm-empty">Belum ada grup video. Tambahkan grup baru.</p>
+      )}
+
+      {groups.map((group, groupIndex) => (
+        <section className="mm-group" key={group.id}>
+          <div className="mm-group-head">
+            <input
+              type="text"
+              value={group.title}
+              aria-label="Judul grup"
+              onChange={(event) =>
+                updateGroup(groupIndex, { title: event.target.value })
+              }
+            />
+
+            <select
+              value={group.mode}
+              aria-label="Jenis grup"
+              onChange={(event) =>
+                updateGroup(groupIndex, { mode: event.target.value })
+              }
+            >
+              {Object.entries(MODE_LABELS).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+
+            <button
+              type="button"
+              disabled={groupIndex === 0}
+              title="Grup naik"
+              onClick={() =>
+                setGroups((previous) =>
+                  moveItem(previous, groupIndex, groupIndex - 1)
+                )
+              }
+            >
+              ↑
+            </button>
+
+            <button
+              type="button"
+              disabled={groupIndex === groups.length - 1}
+              title="Grup turun"
+              onClick={() =>
+                setGroups((previous) =>
+                  moveItem(previous, groupIndex, groupIndex + 1)
+                )
+              }
+            >
+              ↓
+            </button>
+
+            <button
+              type="button"
+              className="mm-danger"
+              title="Hapus grup"
+              onClick={() => removeGroup(groupIndex)}
+            >
+              ×
+            </button>
+          </div>
+
+          <ol className="mm-videos">
+            {group.media.map((item, mediaIndex) => {
+              const id = getYouTubeId(item.src || "");
+
+              return (
+                <li className="mm-video" key={`${group.id}-${mediaIndex}`}>
+                  <b className="mm-index-inline">{mediaIndex + 1}</b>
+
+                  <span
+                    className={`mm-video-thumb ${
+                      group.mode === "shorts-grid" ? "is-portrait" : ""
+                    }`}
+                  >
+                    {id ? (
+                      <img
+                        src={getYouTubeThumbnail(id, "hqdefault")}
+                        alt=""
+                        loading="lazy"
+                        onError={handleThumbnailFallback}
+                      />
+                    ) : (
+                      <em>?</em>
+                    )}
+                  </span>
+
+                  <div className="mm-video-fields">
+                    <input
+                      type="text"
+                      value={item.title || ""}
+                      placeholder={`Video ${mediaIndex + 1}`}
+                      aria-label="Judul video"
+                      onChange={(event) =>
+                        updateMedia(groupIndex, mediaIndex, {
+                          title: event.target.value,
+                        })
+                      }
+                    />
+
+                    <input
+                      type="url"
+                      value={item.src || ""}
+                      aria-label="Link YouTube"
+                      className={id ? "" : "is-invalid"}
+                      onChange={(event) =>
+                        updateMedia(groupIndex, mediaIndex, {
+                          src: event.target.value,
+                        })
+                      }
+                    />
+                  </div>
+
+                  <div className="mm-video-actions">
+                    <button
+                      type="button"
+                      disabled={mediaIndex === 0}
+                      title="Geser maju"
+                      onClick={() =>
+                        moveMedia(groupIndex, mediaIndex, mediaIndex - 1)
+                      }
+                    >
+                      ↑
+                    </button>
+
+                    <button
+                      type="button"
+                      disabled={mediaIndex === group.media.length - 1}
+                      title="Geser mundur"
+                      onClick={() =>
+                        moveMedia(groupIndex, mediaIndex, mediaIndex + 1)
+                      }
+                    >
+                      ↓
+                    </button>
+
+                    <button
+                      type="button"
+                      className="mm-danger"
+                      title="Hapus video"
+                      onClick={() => removeMedia(groupIndex, mediaIndex)}
+                    >
+                      ×
+                    </button>
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+
+          <AddVideo onAdd={(url) => addMedia(groupIndex, url)} />
+        </section>
+      ))}
+    </div>
+  );
+}
+
+/* =========================================
+   MEDIA MANAGER
+   ========================================= */
+
+function naturalSort(list) {
+  return [...list].sort((a, b) =>
+    a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" })
+  );
+}
+
+function ManagerWindow() {
+  const [open, setOpen] = useState(false);
+  const [companyId, setCompanyId] = useState(portfolio[0]?.id);
+  const [categoryId, setCategoryId] = useState(
+    portfolio[0]?.categories[0]?.id
+  );
+  const [subcategoryId, setSubcategoryId] = useState(
+    portfolio[0]?.categories[0]?.subcategories[0]?.id
+  );
+  const [folderPath, setFolderPath] = useState("");
+  const [tab, setTab] = useState("images");
+  const [dirty, setDirty] = useState(false);
+
+  const company =
+    portfolio.find((item) => item.id === companyId) || portfolio[0];
+
+  const category =
+    company.categories.find((item) => item.id === categoryId) ||
+    company.categories[0];
+
+  const subcategory =
+    category.subcategories.find((item) => item.id === subcategoryId) ||
+    category.subcategories[0];
+
+  const folders = useMemo(
+    () =>
+      naturalSort(
+        Object.keys(generatedMedia).filter(
+          (key) =>
+            key === subcategory.assetPath ||
+            key.startsWith(`${subcategory.assetPath}/`)
+        )
+      ),
+    [subcategory.assetPath]
+  );
+
+  const hasYoutube =
+    Boolean(mediaManagerData[subcategory.assetPath]?.youtubeProjects) ||
+    (subcategory.projects || []).some((project) => project.mode in MODE_LABELS);
+
+  const activeFolder = folders.includes(folderPath)
+    ? folderPath
+    : folders[0] || "";
+
+  const activeTab =
+    tab === "youtube" && hasYoutube
+      ? "youtube"
+      : folders.length
+        ? "images"
+        : hasYoutube
+          ? "youtube"
+          : "none";
+
+  // Meminta konfirmasi bila ada perubahan yang belum disimpan.
+  const guard = useCallback(
+    (action) => {
+      if (
+        dirty &&
+        !window.confirm(
+          "Ada perubahan yang belum disimpan. Lanjutkan dan buang perubahan?"
+        )
+      ) {
+        return;
+      }
+
+      setDirty(false);
+      action();
+    },
+    [dirty]
+  );
+
+  function changeCompany(id) {
+    guard(() => {
+      const next = portfolio.find((item) => item.id === id);
+
+      setCompanyId(id);
+      setCategoryId(next.categories[0].id);
+      setSubcategoryId(next.categories[0].subcategories[0].id);
+      setFolderPath("");
+    });
+  }
+
+  function changeCategory(id) {
+    guard(() => {
+      const next = company.categories.find((item) => item.id === id);
+
+      setCategoryId(id);
+      setSubcategoryId(next.subcategories[0].id);
+      setFolderPath("");
+    });
+  }
+
+  function changeSubcategory(id) {
+    guard(() => {
+      setSubcategoryId(id);
+      setFolderPath("");
+    });
+  }
+
+  function changeFolder(path) {
+    guard(() => setFolderPath(path));
+  }
+
+  function changeTab(next) {
+    guard(() => setTab(next));
+  }
+
+  function close() {
+    guard(() => setOpen(false));
+  }
+
+  if (!open) {
+    return (
+      <button
+        type="button"
+        className="mm-launch"
+        onClick={() => setOpen(true)}
+      >
+        MEDIA MANAGER
+      </button>
+    );
+  }
+
+  return (
+    <div
+      className="mm-overlay"
+      role="presentation"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) close();
+      }}
+    >
+      <div className="mm-window" role="dialog" aria-label="Media manager">
+        <header className="mm-head">
+          <strong>MEDIA MANAGER</strong>
+
+          <button type="button" onClick={close} aria-label="Tutup">
+            ×
+          </button>
+        </header>
+
+        <div className="mm-filters">
+          <label>
+            Perusahaan
+            <select
+              value={company.id}
+              onChange={(event) => changeCompany(event.target.value)}
+            >
+              {portfolio.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.name}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <label>
+            Kategori
+            <select
+              value={category.id}
+              onChange={(event) => changeCategory(event.target.value)}
+            >
+              {company.categories.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.label}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <label>
+            Sub-kategori
+            <select
+              value={subcategory.id}
+              onChange={(event) => changeSubcategory(event.target.value)}
+            >
+              {category.subcategories.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.label}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          {activeTab === "images" && folders.length > 1 && (
+            <label>
+              Proyek / folder
+              <select
+                value={activeFolder}
+                onChange={(event) => changeFolder(event.target.value)}
+              >
+                {folders.map((path) => (
+                  <option key={path} value={path}>
+                    {path === subcategory.assetPath
+                      ? "(folder utama)"
+                      : path.slice(subcategory.assetPath.length + 1)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+
+          {folders.length > 0 && hasYoutube && (
+            <div className="mm-tabs">
+              <button
+                type="button"
+                className={activeTab === "images" ? "is-active" : ""}
+                onClick={() => changeTab("images")}
+              >
+                GAMBAR
+              </button>
+
+              <button
+                type="button"
+                className={activeTab === "youtube" ? "is-active" : ""}
+                onClick={() => changeTab("youtube")}
+              >
+                YOUTUBE
+              </button>
+            </div>
+          )}
+        </div>
+
+        <div className="mm-body">
+          {activeTab === "images" && (
+            <ImagesPanel
+              key={activeFolder}
+              assetPath={activeFolder}
+              onDirty={setDirty}
+            />
+          )}
+
+          {activeTab === "youtube" && (
+            <YouTubePanel
+              key={subcategory.assetPath}
+              subcategory={subcategory}
+              onDirty={setDirty}
+            />
+          )}
+
+          {activeTab === "none" && (
+            <p className="mm-empty">
+              Sub-kategori ini belum punya folder gambar atau grup video.
+              Buat folder cover dan gallery di public/assets/projects, lalu
+              muat ulang.
+            </p>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default function MediaManager() {
+  if (!import.meta.env.DEV) return null;
+
+  return <ManagerWindow />;
+}

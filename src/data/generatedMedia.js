@@ -805,13 +805,23 @@ const generatedMedia = {
     "gallery": [
       {
         "type": "image",
+        "src": "/assets/projects/Stop%20N%20Go/Commerce/Sales%20Campaign/gallery/Banner%20Marketplace_Payday%20Savings_2000%20x%201000%20px_Shopee.png",
+        "alt": "Banner Marketplace_Payday Savings_2000 x 1000 px_Shopee"
+      },
+      {
+        "type": "image",
         "src": "/assets/projects/Stop%20N%20Go/Commerce/Sales%20Campaign/gallery/Banner%20Marketplace%20Shopee_2000%20x%201000%20px.png",
         "alt": "Banner Marketplace Shopee_2000 x 1000 px"
       },
       {
         "type": "image",
-        "src": "/assets/projects/Stop%20N%20Go/Commerce/Sales%20Campaign/gallery/Banner%20Marketplace_Payday%20Savings_2000%20x%201000%20px_Shopee.png",
-        "alt": "Banner Marketplace_Payday Savings_2000 x 1000 px_Shopee"
+        "src": "/assets/projects/Stop%20N%20Go/Commerce/Sales%20Campaign/gallery/IGS%20Motion_Flash%20Sale%20Year%20End%20Leather%20Care.png",
+        "alt": "IGS Motion_Flash Sale Year End Leather Care"
+      },
+      {
+        "type": "image",
+        "src": "/assets/projects/Stop%20N%20Go/Commerce/Sales%20Campaign/gallery/Tokopedia_Banner%20Payday%20Special%20Sale_Year%20End%20Leather%20Care.png",
+        "alt": "Tokopedia_Banner Payday Special Sale_Year End Leather Care"
       },
       {
         "type": "image",
@@ -834,7 +844,7 @@ const generatedMedia = {
         "alt": "IG Story_Flash Sale 11.11_10-11"
       }
     ],
-    "total": 7
+    "total": 9
   },
   "Stop N Go/Social Media/Carousel/Carousel 01": {
     "title": "Carousel 01",

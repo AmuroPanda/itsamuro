@@ -6,7 +6,11 @@ import PageHero from "../components/PageHero";
 import portfolio from "../data/portfolio";
 import generatedMedia from "../data/generatedMedia";
 import mediaManagerData from "../data/mediaManager.json";
-import { getYouTubeId, getYouTubeThumbnail } from "../utils/youtube";
+import {
+  getYouTubeId,
+  getYouTubeThumbnail,
+  handleThumbnailFallback,
+} from "../utils/youtube";
 
 import "../styles/portfolio.css";
 
@@ -310,6 +314,8 @@ function Portfolio() {
                             alt=""
                             loading="lazy"
                             decoding="async"
+                            onLoad={handleThumbnailFallback}
+                            onError={handleThumbnailFallback}
                           />
                         )}
 
