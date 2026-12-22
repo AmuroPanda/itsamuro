@@ -753,6 +753,11 @@ const generatedMedia = {
       },
       {
         "type": "image",
+        "src": "/assets/projects/Personal%20Artwork/Personal/Photography/gallery/Mosque.jpeg",
+        "alt": "Mosque"
+      },
+      {
+        "type": "image",
         "src": "/assets/projects/Personal%20Artwork/Personal/Photography/gallery/WhatsApp%20Image%202026-11-28%20at%2021.50.08%20(8).jpeg",
         "alt": "WhatsApp Image 2026-11-28 at 21.50.08 (8)"
       },
@@ -797,7 +802,7 @@ const generatedMedia = {
         "alt": "WhatsApp Image 2026-11-28 at 21.50.08"
       }
     ],
-    "total": 13
+    "total": 14
   },
   "Stop N Go/Commerce/Sales Campaign": {
     "title": "Sales Campaign",

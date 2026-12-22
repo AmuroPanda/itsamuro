@@ -15,7 +15,6 @@ import ProjectGallery from "./pages/ProjectGallery";
 import { IS_LAYOUT_FRAME } from "./layout/frame";
 
 import "./styles/responsive.css";
-import "./styles/responsive-final.css";
 
 function App() {
   return (

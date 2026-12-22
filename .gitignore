@@ -1,4 +1,3 @@
-
 # Dependencies
 node_modules
 
@@ -31,27 +30,21 @@ lerna-debug.log*
 *.sln
 *.sw?
 
-# Temporary audit reports
-github-check.txt
-publication-check.txt
-deployment-audit.txt
+# Backup files
+*.bak
+
+# Layout editor backups (dibuat otomatis setiap Save)
+src/data/layout-backups/
+
+# Screenshot hasil pengujian (bisa dibuat ulang)
+screenshots/
+
+# Laporan audit lokal
+*-audit.txt
+*-check.txt
+*-final.txt
+*-results.txt
 audit.txt
-editor-audit.txt
-gallery-audit.txt
-image-reference-audit.txt
-optimization-audit.txt
-optimization-final.txt
-performance-audit.txt
-performance-results.txt
 source-code.txt
 upload-summary.txt
-!name.startsWith(layout-editor)
-(index
-({
-0)
-CSS.escape(name)).join(.)}`
-{
 folder-structure.txt
-optimization-final.txt
-/!name.startsWith(layout-editor)
-src/data/layout-backups/

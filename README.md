@@ -1,16 +1,42 @@
-# React + Vite
+# Itsamuro Portfolio
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Website portfolio Alung Mubarok (Itsamuro). React + Vite, hash router,
+di-hosting lewat GitHub Pages.
 
-Currently, two official plugins are available:
+Live: https://amuropanda.github.io/itsamuro/
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Perintah
 
-## React Compiler
+```cmd
+npm install          # sekali saja
+npm run dev          # mode kerja (Edit Layout dan Media Manager aktif)
+npm run build        # build produksi
+npm run preview      # lihat hasil build
+npm run lint
+npm run check:layout # cek overflow dan error di banyak lebar layar (dev harus aktif)
+```
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Struktur penting
 
-## Expanding the ESLint configuration
+- `src/pages` — Home, Portfolio, About, Contact, ProjectGallery
+- `src/data/portfolio.js` — daftar perusahaan, kategori, dan sub-kategori
+- `public/assets/projects/<path>/cover` dan `/gallery` — gambar proyek
+- `src/data/mediaManager.json` — urutan gallery dan link YouTube (diatur lewat Media Manager)
+- `src/data/layoutSettings.json` — pengaturan Edit Layout per perangkat
+- `src/config/breakpoints.js` — Desktop ≥1025px, Tablet 601–1024px, Mobile ≤600px
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+## Edit Layout dan Media Manager
+
+Keduanya hanya muncul di `npm run dev`. Perubahan disimpan ke file JSON di
+`src/data`, lalu di-commit dan di-push. Setiap Save Edit Layout membuat
+backup di `src/data/layout-backups` (tidak ikut Git).
+
+## Publish
+
+GitHub Actions membangun dan men-deploy setiap push ke `main`.
+Kerjakan perubahan di branch `feature/visual-edit-layout`, lalu gabungkan ke `main`.
+
+## Backup versi awal
+
+Tag `original-backup-v1` dan branch `backup/original` menyimpan versi
+sebelum redesain.
